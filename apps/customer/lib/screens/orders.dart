@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wasel_core/wasel_core.dart';
 
+import '../features.dart';
 import 'errand.dart';
 import 'home_services.dart';
 import 'order_tracking.dart';
@@ -11,7 +12,9 @@ class OrdersScreen extends StatelessWidget {
   const OrdersScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
+  Widget build(BuildContext context) => kRestaurantsOnly
+      ? Scaffold(appBar: AppBar(title: const Text('طلباتي')), body: const _StoreOrders())
+      : DefaultTabController(
         length: 4,
         child: Scaffold(
           appBar: AppBar(

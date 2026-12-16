@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wasel_core/wasel_core.dart';
 
+import 'features.dart';
 import 'shell.dart';
 import 'state.dart';
 
@@ -8,8 +9,8 @@ late final AuthController auth;
 late final CustomerState app;
 
 Future<void> main() async {
-  // هوية تطبيق الزبون (نيلي واصل + أصفر التكسي). تطبيقا التاجر والإدارة يبقون على الهوية الأصلية.
-  WColors.palette = WPalette.customer;
+  // هوية تطبيق الزبون: «كاشي». تطبيقا التاجر والإدارة يبقون على الهوية الأصلية.
+  WColors.palette = WPalette.kashi;
   final ready = await bootstrapWasel();
   if (ready) {
     auth = AuthController();
@@ -29,8 +30,8 @@ class Root extends StatelessWidget {
           if (!auth.isSignedIn) {
             return PhoneAuthScreen(
               auth: auth,
-              headline: 'كل احتياجاتك أقرب.',
-              subline: 'أكل، ماركت، تكسي، توصيل، وخدمات للبيت… من تطبيق واحد.',
+              headline: kRestaurantsOnly ? 'واصل يوصلك\nوين ما جنت.' : 'كل احتياجاتك أقرب.',
+              subline: kRestaurantsOnly ? 'أطيب مطاعم منطقتك، لباب بيتك.' : 'أكل، ماركت، تكسي، توصيل، وخدمات للبيت… من تطبيق واحد.',
             );
           }
           if (auth.profile == null) {

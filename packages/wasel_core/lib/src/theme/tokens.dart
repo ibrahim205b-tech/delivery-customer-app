@@ -74,6 +74,39 @@ class WPalette {
     blueSoftDark: Color(0xFF16264A),
   );
 
+  /// هوية «كاشي» لتطبيق الزبون (٢٠٢٦): أزرق الكاشي البغدادي + فيروزي، على أبيض نظيف، ونص كحلي.
+  /// الفيروزي = تعبئة الفعل الرئيسي (نصه كحلي)، والأزرق = الروابط والأسعار والأسطح المميِّزة.
+  static const kashi = WPalette(
+    name: 'kashi',
+    ink: Color(0xFF0E1838),
+    lime: Color(0xFF19B5AE),
+    blue: Color(0xFF1B3FA0),
+    graphite: Color(0xFF2A3658),
+    inkSurface: Color(0xFF16224A),
+    limeDeep: Color(0xFF0E8C87),
+    night: Color(0xFF1B3FA0),
+    nightDark: Color(0xFF16224A),
+    fgDark: Color(0xFFEEF2FB),
+    linkDark: Color(0xFF8FA8F0),
+    paper: Color(0xFFF7F9FE),
+    paperDark: Color(0xFF0A1128),
+    surfaceDark: Color(0xFF111B3A),
+    surfaceAlt: Color(0xFFF2F5FC),
+    surfaceAltDark: Color(0xFF1A2650),
+    line: Color(0xFFE3E8F4),
+    lineDark: Color(0xFF26335E),
+    inkMuted: Color(0xFF5A6482),
+    inkMutedDark: Color(0xFFA9B3D3),
+    inkFaint: Color(0xFF8A93AE),
+    inkFaintDark: Color(0xFF6E7899),
+    limeSoft: Color(0xFFDDF4F2),
+    limeSoftDark: Color(0xFF0F3533),
+    blueSoft: Color(0xFFE4EAFA),
+    blueSoftDark: Color(0xFF16245A),
+    coral: Color(0xFFE8432E),
+    mint: Color(0xFF1F9A73),
+  );
+
   /// هوية تطبيق الزبون (الإصدار 6): برتقالي واصل الغامق + أصفر مشمس، على أبيض دافئ.
   /// البرتقالي الغامق = العلامة والأسطح المميِّزة والروابط، الأصفر = الفعل السريع والتكسي، والإسبريسو للنص.
   static const customer = WPalette(

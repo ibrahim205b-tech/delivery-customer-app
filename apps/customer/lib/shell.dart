@@ -9,7 +9,6 @@ import 'screens/account.dart';
 import 'screens/favorites.dart';
 import 'screens/home.dart';
 import 'screens/orders.dart';
-import 'screens/wallet.dart';
 
 /// الهيكل الرئيسي: أربع تبويبات + تنبيهات داخل التطبيق لحظياً.
 class CustomerShell extends StatefulWidget {
@@ -54,53 +53,56 @@ class _CustomerShellState extends State<CustomerShell> {
   Widget build(BuildContext context) => Scaffold(
         body: IndexedStack(index: _tab, children: [
           HomeScreen(unread: _unread),
-          const FavoritesScreen(),
-          const WalletScreen(),
           const OrdersScreen(),
+          const FavoritesScreen(),
           const AccountScreen(),
         ]),
-        // نفس ترتيب المرجع من اليسار لليمين: الرئيسية، المفضلة، محفظتي، طلباتي، حسابي
+        // تصميم «كاشي»: شريط عائم كحلي، والتبويب المختار حبّة بيضاء فيها الأيقونة والاسم.
+        // المحفظة صارت من «حسابي».
         bottomNavigationBar: _WaselNav(
           index: _tab,
           onSelect: (i) => setState(() => _tab = i),
           items: const [
             (Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
-            (Icons.favorite_outline_rounded, Icons.favorite_rounded, 'المفضلة'),
-            (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'محفظتي'),
             (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'طلباتي'),
+            (Icons.favorite_outline_rounded, Icons.favorite_rounded, 'المفضلة'),
             (Icons.person_outline_rounded, Icons.person_rounded, 'حسابي'),
           ],
         ),
       );
 }
 
-/// شريط التنقل كما في المرجع: أبيض، خمس تبويبات من اليسار لليمين، والمختار أحمر مع خط تحته.
+/// شريط التنقل العائم: حبّة كحلية مدوّرة، المختار يتمدد ويظهر اسمه.
 class _WaselNav extends StatelessWidget {
   const _WaselNav({required this.index, required this.onSelect, required this.items});
   final int index;
   final ValueChanged<int> onSelect;
   final List<(IconData, IconData, String)> items;
 
-  static const _red = Color(0xFFE3161B);
-  static const _grey = Color(0xFF55555E);
+  static const _bar = Color(0xFF0E1838);
+  static const _idle = Color(0xFFA9B3D3);
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFECEAF2))),
-          boxShadow: [BoxShadow(color: Color(0x0F000000), blurRadius: 12, offset: Offset(0, -2))],
-        ),
+  Widget build(BuildContext context) => ColoredBox(
+        color: WColors.paper,
         child: SafeArea(
           top: false,
-          child: SizedBox(
-            height: 64,
-            child: Row(
-              textDirection: TextDirection.ltr,
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  Expanded(
-                    child: Semantics(
+          minimum: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+            child: Container(
+              height: 64,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: _bar,
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: const [BoxShadow(color: Color(0x290E1838), blurRadius: 18, offset: Offset(0, 6))],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Semantics(
                       selected: i == index,
                       button: true,
                       label: items[i].$3,
@@ -112,24 +114,25 @@ class _WaselNav extends StatelessWidget {
                           if (i != index) HapticFeedback.selectionClick();
                           onSelect(i);
                         },
-                        child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          Icon(i == index ? items[i].$2 : items[i].$1, size: 25, color: i == index ? _red : _grey),
-                          const SizedBox(height: 3),
-                          Text(items[i].$3,
-                              maxLines: 1,
-                              style: WText.label.copyWith(fontSize: 11.5, fontWeight: i == index ? FontWeight.w800 : FontWeight.w500, color: i == index ? _red : _grey)),
-                          const SizedBox(height: 6),
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            height: 3,
-                            width: i == index ? 52 : 0,
-                            decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(2)),
-                          ),
-                        ]),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          height: 44,
+                          constraints: const BoxConstraints(minWidth: 44),
+                          padding: EdgeInsets.symmetric(horizontal: i == index ? 16 : 10),
+                          decoration: BoxDecoration(color: i == index ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(22)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(i == index ? items[i].$2 : items[i].$1, size: i == index ? 20 : 23, color: i == index ? _bar : _idle),
+                            if (i == index) ...[
+                              const SizedBox(width: 6),
+                              Text(items[i].$3, maxLines: 1, style: WText.label.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: _bar)),
+                            ],
+                          ]),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

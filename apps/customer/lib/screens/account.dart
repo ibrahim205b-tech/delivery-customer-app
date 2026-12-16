@@ -3,6 +3,7 @@ import 'package:wasel_core/wasel_core.dart';
 
 import '../main.dart';
 import 'notifications.dart';
+import 'wallet.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
@@ -43,7 +44,10 @@ class AccountScreen extends StatelessWidget {
                 _tile(context, Icons.location_on_outlined, 'عناويني', '${app.addresses.length} عنوان محفوظ', () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressesScreen()));
                 }),
-                _tile(context, Icons.notifications_none_rounded, 'الإشعارات', 'تحديثات طلباتك ورحلاتك', () {
+                _tile(context, Icons.account_balance_wallet_outlined, 'محفظتي', 'رصيدك وحركاته', () {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()));
+                }),
+                _tile(context, Icons.notifications_none_rounded, 'الإشعارات', 'تحديثات طلباتك', () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
                 }),
               ]),

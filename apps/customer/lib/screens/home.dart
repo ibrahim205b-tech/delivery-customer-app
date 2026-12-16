@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wasel_core/wasel_core.dart';
 
+import '../features.dart';
 import '../main.dart';
 import '../widgets.dart';
 import 'account.dart';
@@ -31,28 +32,27 @@ void openCategory(BuildContext context, MerchantCategory c) {
 void openMerchant(BuildContext context, Merchant m) => Navigator.push(context, MaterialPageRoute(builder: (_) => MerchantPage(merchant: m)));
 
 // =====================================================================
-// الصفحة الرئيسية — مطابقة للتصميم المرجعي (design/home_reference.png)
+// الصفحة الرئيسية — تصميم «كاشي» المعتمد
 //
-// الترتيب: الرأس (المدينة، الشعار، الإشعارات) ← البانر ← البحث ← [طلبك الشغّال إذا موجود]
-//   ← المطاعم + تكسي ← عروض خاصة ← أقسام المطاعم.
-// الصور ملفات حقيقية مقصوصة من المرجع (assets/home). العروض من بيانات المطاعم الفعلية فقط.
-// الألوان ثابتة كما في المرجع (الصفحة مصممة للوضع الفاتح).
+// الترتيب: الرأس (العنوان، الإشعارات) ← «واصل يوصلك وين ما جنت» ← البحث ← [طلبك الشغّال]
+//   ← بانر العروض (أزرق بنقش الكاشي) ← أصناف الأكل ← مطاعم قريبة منك ← عروض خاصة.
+// حالياً للمطاعم فقط ([kRestaurantsOnly])؛ أقسام الخدمات الأخرى تظهر فقط إذا انطفى المفتاح.
+// الألوان ثابتة (الصفحة مصممة للوضع الفاتح).
 // =====================================================================
 
 class _R {
-  static const page = Color(0xFFF7F6FD);
-  static const ink = Color(0xFF17171B);
-  static const sub = Color(0xFF4C4C55);
-  static const muted = Color(0xFF9B9BA4);
-  static const line = Color(0xFFECEAF2);
-  static const red = Color(0xFFE3161B);
-  static const redDeep = Color(0xFFD60103);
-  static const orange = Color(0xFFFF8C00);
-  static const yellow = Color(0xFFFFC21C);
-  static const peachFood = Color(0xFFFBE8D0);
-  static const peachTaxi = Color(0xFFFCE3C8);
-  static const tile = Color(0xFFFFEEEC);
-  static const shadow = [BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 4))];
+  static const page = Color(0xFFFFFFFF);
+  static const ink = Color(0xFF0E1838);
+  static const sub = Color(0xFF5A6482);
+  static const muted = Color(0xFF8A93AE);
+  static const line = Color(0xFFE3E8F4);
+  static const field = Color(0xFFF2F5FC);
+  static const red = Color(0xFF1B3FA0); // الأزرق: لون التمييز بتصميم «كاشي»
+  static const teal = Color(0xFF12A5A0);
+  static const peachFood = Color(0xFFF2F5FC);
+  static const peachTaxi = Color(0xFFF2F5FC);
+  static const tile = Color(0xFFF2F5FC);
+  static const shadow = [BoxShadow(color: Color(0x0F0E1838), blurRadius: 14, offset: Offset(0, 4))];
 }
 
 TextStyle _t(double size, {FontWeight w = FontWeight.w700, Color color = _R.ink, double? height}) =>
@@ -78,8 +78,9 @@ class _HomeScreenState extends State<HomeScreen> {
       // العروض تحتاج ترحيل 0018؛ إذا ما مطبّق يرجع فارغاً بدل ما يكسر الصفحة
       catalogApi.offers(areaId: app.selectedAreaId).catchError((_) => <(Product, Merchant)>[]),
       customerApi.myOrders(limit: 3).catchError((_) => <Order>[]),
+      catalogApi.merchants(categoryId: 'restaurants', areaId: app.selectedAreaId, limit: 8).catchError((_) => <Merchant>[]),
     ]);
-    return _HomeData(r[0] as List<Promotion>, r[1] as List<(Product, Merchant)>, r[2] as List<Order>);
+    return _HomeData(r[0] as List<Promotion>, r[1] as List<(Product, Merchant)>, r[2] as List<Order>, r[3] as List<Merchant>);
   }
 
   Future<void> _refresh() async {
@@ -116,6 +117,14 @@ class _HomeScreenState extends State<HomeScreen> {
     openCategory(context, c);
   }
 
+  /// اسم العنوان المختار (أو المنطقة) لسطر «التوصيل إلى»
+  String _placeLabel() {
+    final a = app.addresses.where((x) => x.isDefault).firstOrNull ?? app.addresses.firstOrNull;
+    final area = app.selectedArea?.name ?? '';
+    if (a != null && a.label.isNotEmpty) return area.isEmpty ? a.label : '${a.label}، $area';
+    return area.isEmpty ? 'اختار عنوانك' : area;
+  }
+
   void _openTaxi() {
     final c = _cat('taxi');
     if (c == null) return showInfo(context, 'خدمة التكسي غير متاحة حالياً.');
@@ -142,25 +151,40 @@ class _HomeScreenState extends State<HomeScreen> {
                     builder: (context, s) {
                       final d = s.data;
                       final active = d?.recent.where((o) => o.status.isActive).firstOrNull;
-                      return ListView(padding: const EdgeInsets.only(bottom: 8), children: [
-                        _Header(
+                      return ListView(padding: const EdgeInsets.only(bottom: 16), children: [
+                        _KHeader(
                           unread: widget.unread,
-                          city: app.selectedArea?.city.isNotEmpty == true ? app.selectedArea!.city : 'بغداد',
-                          onCity: () => pickAddressSheet(context, onAddNew: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressFormScreen()))),
+                          place: _placeLabel(),
+                          onPlace: () => pickAddressSheet(context, onAddNew: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressFormScreen()))),
                           onBell: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
                         ),
-                        _Banner(promos: d?.promotions ?? const [], onOrder: _openRestaurants),
-                        const SizedBox(height: 12),
-                        _SearchBox(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()))),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                          child: Text.rich(
+                            TextSpan(children: [
+                              const TextSpan(text: 'واصل يوصلك'),
+                              TextSpan(text: ' وين ما جنت.', style: _t(22, w: FontWeight.w800, color: _R.red, height: 1.25)),
+                            ]),
+                            style: _t(22, w: FontWeight.w800, height: 1.25),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        _KSearch(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()))),
                         if (active != null) _LiveOrderStrip(order: active, onClosed: () => setState(() => _data = _load())),
-                        const SizedBox(height: 17),
-                        _Services(onRestaurants: _openRestaurants, onTaxi: _openTaxi),
-                        const SizedBox(height: 12),
-                        _MoreSections(onOpen: _openSection),
-                        const SizedBox(height: 23),
-                        _OffersSection(offers: d?.offers, error: s.hasError),
                         const SizedBox(height: 16),
-                        _Categories(onMore: _openRestaurants),
+                        _KBanner(offers: d?.offers ?? const [], promos: d?.promotions ?? const [], onRestaurants: _openRestaurants),
+                        const SizedBox(height: 16),
+                        const _KFoodRow(),
+                        if (!kRestaurantsOnly) ...[
+                          const SizedBox(height: 16),
+                          _Services(onRestaurants: _openRestaurants, onTaxi: _openTaxi),
+                          const SizedBox(height: 12),
+                          _MoreSections(onOpen: _openSection),
+                        ],
+                        const SizedBox(height: 20),
+                        _Nearby(list: d?.restaurants, onAll: _openRestaurants),
+                        const SizedBox(height: 22),
+                        _OffersSection(offers: d?.offers, error: s.hasError),
                       ]);
                     },
                   ),
@@ -173,93 +197,73 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _HomeData {
-  _HomeData(this.promotions, this.offers, this.recent);
+  _HomeData(this.promotions, this.offers, this.recent, this.restaurants);
   final List<Promotion> promotions;
   final List<(Product, Merchant)> offers;
   final List<Order> recent;
+  final List<Merchant> restaurants;
 }
 
 // ---------------------------------------------------------------------
-// الرأس: المدينة (يمين) · الشعار (وسط) · الإشعارات (يسار)
+// «كاشي»: الرأس — شعار النجمة + التوصيل إلى (يمين) · الإشعارات (يسار)
 // ---------------------------------------------------------------------
-class _Header extends StatelessWidget {
-  const _Header({required this.unread, required this.city, required this.onCity, required this.onBell});
+class _KHeader extends StatelessWidget {
+  const _KHeader({required this.unread, required this.place, required this.onPlace, required this.onBell});
   final int unread;
-  final String city;
-  final VoidCallback onCity;
+  final String place;
+  final VoidCallback onPlace;
   final VoidCallback onBell;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 76,
-        child: Stack(children: [
-          // الشعار والعبارة
-          Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: 142,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Image.asset('assets/home/logo.png', width: 142, filterQuality: FilterQuality.high, semanticLabel: 'واصل'),
-                Align(
-                  // العبارة تحت كلمة "واصل" (يسار الشعار) كما في المرجع
-                  alignment: const Alignment(-0.42, 0),
-                  child: Text('اطلب .. نوصلك', style: _t(12.5, w: FontWeight.w600, color: _R.ink, height: 1.1)),
-                ),
-              ]),
-            ),
-          ),
-          // المدينة
-          PositionedDirectional(
-            start: 14,
-            top: 29,
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: Row(children: [
+          const _KashiMark(size: 40),
+          const SizedBox(width: 10),
+          Expanded(
             child: Semantics(
               button: true,
-              label: 'المدينة: $city',
+              label: 'التوصيل إلى: $place',
+              excludeSemantics: true,
               child: GestureDetector(
-                onTap: onCity,
-                child: Container(
-                  height: 31,
-                  padding: const EdgeInsets.symmetric(horizontal: 13),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: _R.line), boxShadow: _R.shadow),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.location_on_rounded, size: 18, color: _R.orange),
-                    const SizedBox(width: 6),
-                    Text(city, style: _t(14, height: 1.1)),
+                onTap: onPlace,
+                behavior: HitTestBehavior.opaque,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text('التوصيل إلى', style: _t(12, w: FontWeight.w500, color: _R.sub, height: 1.3)),
+                  Row(children: [
+                    Flexible(child: Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(15, w: FontWeight.w700, height: 1.3))),
+                    const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: _R.ink),
                   ]),
-                ),
+                ]),
               ),
             ),
           ),
-          // الإشعارات
-          PositionedDirectional(
-            end: 10,
-            top: 24,
-            child: Semantics(
-              button: true,
-              label: unread > 0 ? 'الإشعارات، $unread غير مقروءة' : 'الإشعارات',
-              child: GestureDetector(
-                onTap: onBell,
-                behavior: HitTestBehavior.opaque,
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    const Center(child: Icon(Icons.notifications_none_rounded, size: 32, color: _R.ink)),
-                    if (unread > 0)
-                      Positioned(
-                        top: 0,
-                        right: 2,
-                        child: Container(
-                          constraints: const BoxConstraints(minWidth: 19),
-                          height: 19,
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          decoration: BoxDecoration(color: _R.red, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 1.5)),
-                          alignment: Alignment.center,
-                          child: Text(unread > 99 ? '99+' : '$unread', style: _t(10.5, color: Colors.white, height: 1)),
-                        ),
+          Semantics(
+            button: true,
+            label: unread > 0 ? 'الإشعارات، $unread غير مقروءة' : 'الإشعارات',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: onBell,
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _R.line, width: 1.5)),
+                child: Stack(clipBehavior: Clip.none, children: [
+                  const Center(child: Icon(Icons.notifications_none_rounded, size: 22, color: _R.ink)),
+                  if (unread > 0)
+                    PositionedDirectional(
+                      top: -5,
+                      end: -5,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 18),
+                        height: 18,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(color: _R.teal, borderRadius: BorderRadius.circular(9)),
+                        alignment: Alignment.center,
+                        child: Text(unread > 99 ? '99+' : '$unread', style: _t(10.5, color: Colors.white, height: 1)),
                       ),
-                  ]),
-                ),
+                    ),
+                ]),
               ),
             ),
           ),
@@ -267,21 +271,102 @@ class _Header extends StatelessWidget {
       );
 }
 
-// ---------------------------------------------------------------------
-// البانر: شريحة واصل الرئيسية + عروض الإدارة الفعّالة (إن وجدت)
-// ---------------------------------------------------------------------
-class _Banner extends StatefulWidget {
-  const _Banner({required this.promos, required this.onOrder});
-  final List<Promotion> promos;
-  final VoidCallback onOrder;
+/// علامة «كاشي»: مربعان متقاطعان (نجمة ثمانية) بالأزرق والفيروزي
+class _KashiMark extends StatelessWidget {
+  const _KashiMark({required this.size});
+  final double size;
   @override
-  State<_Banner> createState() => _BannerState();
+  Widget build(BuildContext context) {
+    final sq = size * 0.7;
+    Widget box(Color c, double turn, {double opacity = 1}) => Transform.rotate(
+          angle: turn,
+          child: Opacity(opacity: opacity, child: Container(width: sq, height: sq, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(size * 0.1)))),
+        );
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(alignment: Alignment.center, children: [
+        box(_R.red, 0),
+        box(_R.teal, 0.785398, opacity: 0.85),
+        Container(width: size * 0.25, height: size * 0.25, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+      ]),
+    );
+  }
 }
 
-class _BannerState extends State<_Banner> {
+class _KSearch extends StatelessWidget {
+  const _KSearch({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Semantics(
+          button: true,
+          label: 'ابحث عن مطعم أو أكلة',
+          excludeSemantics: true,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              height: 50,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(color: _R.field, borderRadius: BorderRadius.circular(14)),
+              child: Row(children: [
+                const Icon(Icons.search_rounded, size: 21, color: _R.red),
+                const SizedBox(width: 10),
+                Text('ابحث عن مطعم أو أكلة', style: _t(15, w: FontWeight.w400, color: _R.sub)),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+/// نقش الكاشي: مربعات متقاطعة متكررة بالأبيض الشفاف
+class _GirihPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = Colors.white.withValues(alpha: 0.18)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    const cell = 36.0;
+    for (var y = 0.0; y < size.height + cell; y += cell) {
+      for (var x = 0.0; x < size.width + cell; x += cell) {
+        final c = Offset(x + cell / 2, y + cell / 2);
+        final r = Rect.fromCenter(center: c, width: 20, height: 20);
+        canvas.drawRect(r, p);
+        canvas.save();
+        canvas.translate(c.dx, c.dy);
+        canvas.rotate(0.785398);
+        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 20, height: 20), p);
+        canvas.restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// البانر الأزرق: أكبر خصم حقيقي + عروض الإدارة، وإذا ما اكو شي شريحة واصل.
+class _KBanner extends StatefulWidget {
+  const _KBanner({required this.offers, required this.promos, required this.onRestaurants});
+  final List<(Product, Merchant)> offers;
+  final List<Promotion> promos;
+  final VoidCallback onRestaurants;
+  @override
+  State<_KBanner> createState() => _KBannerState();
+}
+
+class _KBannerState extends State<_KBanner> {
   final _ctrl = PageController();
   Timer? _auto;
   int _page = 0;
+
+  (Product, Merchant)? get _best {
+    if (widget.offers.isEmpty) return null;
+    return widget.offers.reduce((a, b) => a.$1.discountPercent >= b.$1.discountPercent ? a : b);
+  }
 
   int get _count => 1 + widget.promos.length;
 
@@ -301,197 +386,253 @@ class _BannerState extends State<_Banner> {
     super.dispose();
   }
 
+  Widget _slide({required Widget image, required String tag, required String title, String? sub, required VoidCallback onTap, required String label}) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            color: _R.red,
+            child: Stack(fit: StackFit.expand, children: [
+              CustomPaint(painter: _GirihPainter()),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FractionallySizedBox(widthFactor: 0.46, heightFactor: 1, child: image),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FractionallySizedBox(
+                  widthFactor: 0.54,
+                  heightFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 10, 14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(color: _R.teal, borderRadius: BorderRadius.circular(99)),
+                        child: Text(tag, style: _t(11, w: FontWeight.w600, color: Colors.white, height: 1.4)),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: _t(20, w: FontWeight.w800, color: Colors.white, height: 1.2)),
+                      if (sub != null) ...[
+                        const SizedBox(height: 6),
+                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(12, w: FontWeight.w500, color: Colors.white.withValues(alpha: 0.85))),
+                      ],
+                    ]),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _first(BuildContext context) {
+    final best = _best;
+    if (best == null) {
+      return _slide(
+        image: Container(color: const Color(0xFF16224A), child: Image.asset('assets/home/banner_food.png', fit: BoxFit.cover, alignment: Alignment.centerLeft)),
+        tag: 'واصل',
+        title: 'أطيب مطاعم\nمنطقتك',
+        sub: 'اطلب هسه ويوصلك لباب البيت',
+        onTap: widget.onRestaurants,
+        label: 'أطيب مطاعم منطقتك، اطلب الآن',
+      );
+    }
+    final (p, m) = best;
+    final asset = _offerAsset(p.name);
+    final img = p.images.isNotEmpty
+        ? WImage(p.images.first, radius: 0)
+        : asset != null
+            ? Image.asset(asset, fit: BoxFit.cover)
+            : Image.asset('assets/home/banner_food.png', fit: BoxFit.cover);
+    return _slide(
+      image: img,
+      tag: 'عرض اليوم',
+      title: '${p.name}\nبخصم ${p.discountPercent}٪',
+      sub: m.name,
+      onTap: () => showProductSheet(context, m, p),
+      label: '${p.name} بخصم ${p.discountPercent}٪ من ${m.name}',
+    );
+  }
+
+  Widget _promo(BuildContext context, Promotion promo) => _slide(
+        image: (promo.imageUrl ?? '').isNotEmpty ? WImage(promo.imageUrl, radius: 0, fallbackColor: const Color(0xFF16224A)) : Image.asset('assets/home/banner_food.png', fit: BoxFit.cover),
+        tag: 'عرض',
+        title: promo.title,
+        sub: promo.description.isEmpty ? null : promo.description,
+        label: promo.title,
+        onTap: () async {
+          final mid = promo.merchantId;
+          if (mid == null) return widget.onRestaurants();
+          final m = await catalogApi.merchant(mid).catchError((_) => null);
+          if (m != null && context.mounted) openMerchant(context, m);
+        },
+      );
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final w = box.maxWidth;
-        final h = w * 333 / 852;
-        return SizedBox(
-          height: h,
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: SizedBox(
+          height: 156,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(22),
             child: Stack(children: [
               PageView(
                 controller: _ctrl,
                 onPageChanged: (i) => setState(() => _page = i),
-                children: [
-                  _BrandSlide(height: h, width: w, onOrder: widget.onOrder),
-                  for (final p in widget.promos) _PromoSlide(promo: p),
-                ],
+                children: [_first(context), for (final p in widget.promos) _promo(context, p)],
               ),
-              // مؤشرات السلايدر
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: h * 0.075,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  textDirection: TextDirection.ltr,
-                  children: [
+              if (_count > 1)
+                PositionedDirectional(
+                  start: 18,
+                  bottom: 12,
+                  child: Row(children: [
                     for (var i = 0; i < _count; i++)
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 250),
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(color: i == _page ? _R.red : Colors.white, shape: BoxShape.circle),
+                        margin: const EdgeInsetsDirectional.only(end: 5),
+                        width: i == _page ? 16 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(color: i == _page ? Colors.white : Colors.white54, borderRadius: BorderRadius.circular(3)),
                       ),
-                  ],
+                  ]),
                 ),
-              ),
             ]),
           ),
-        );
-      });
+        ),
+      );
 }
 
-class _BrandSlide extends StatelessWidget {
-  const _BrandSlide({required this.height, required this.width, required this.onOrder});
-  final double height;
-  final double width;
-  final VoidCallback onOrder;
+/// أصناف الأكل: كل صنف يفتح البحث الحقيقي بكلمته
+class _KFoodRow extends StatelessWidget {
+  const _KFoodRow();
+  static const _items = [
+    ('مشاوي', 'assets/home/cat_grills.jpg'),
+    ('برغر', 'assets/home/cat_burger.jpg'),
+    ('بيتزا', 'assets/home/cat_pizza.jpg'),
+    ('شاورما', 'assets/home/cat_shawarma.jpg'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(children: [
+          for (var i = 0; i < _items.length; i++) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: _items[i].$1,
+                excludeSemantics: true,
+                child: Pressable(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initialQuery: _items[i].$1))),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(6, 8, 6, 10),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFDCE2F2), width: 1.5)),
+                    child: Column(children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(height: 52, width: double.infinity, child: Image.asset(_items[i].$2, fit: BoxFit.cover, filterQuality: FilterQuality.high)),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(_items[i].$1, maxLines: 1, style: _t(13, w: FontWeight.w600, height: 1.2)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ]),
+      );
+}
+
+/// مطاعم قريبة منك: مطاعم المنطقة الحقيقية
+class _Nearby extends StatelessWidget {
+  const _Nearby({required this.list, required this.onAll});
+  final List<Merchant>? list;
+  final VoidCallback onAll;
 
   @override
   Widget build(BuildContext context) {
-    final fs = height * 0.14;
-    return Stack(fit: StackFit.expand, children: [
-      // خلفية المطعم الداكنة
-      const DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF3B2A1D), Color(0xFF1C140F), Color(0xFF0B0807)],
-          ),
-        ),
-      ),
-      // توهّج أحمر أسفل اليمين كما في المرجع
-      Positioned(
-        right: -width * 0.08,
-        bottom: -height * 0.35,
-        child: Container(
-          width: width * 0.42,
-          height: height * 0.8,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [Color(0x99B3060A), Color(0x00B3060A)]),
-          ),
-        ),
-      ),
-      // صورة البرغر والبطاطا (من المرجع)
-      Positioned(
-        left: 0,
-        top: 0,
-        bottom: 0,
-        child: Image.asset('assets/home/banner_food.png', height: height, fit: BoxFit.fitHeight, filterQuality: FilterQuality.high),
-      ),
-      // النص والزر
-      PositionedDirectional(
-        start: width * 0.045,
-        top: height * 0.13,
-        width: width * 0.40,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('كل ما تشتهيه', style: _t(fs, w: FontWeight.w800, color: Colors.white, height: 1.25))),
-          FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('في مكان واحد', style: _t(fs, w: FontWeight.w800, color: _R.yellow, height: 1.25))),
-          SizedBox(height: height * 0.07),
+    final l = list;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text('مطاعم قريبة منك', style: _t(18, w: FontWeight.w800))),
           Semantics(
             button: true,
-            label: 'اطلب الآن',
-            excludeSemantics: true,
             child: GestureDetector(
-              onTap: onOrder,
-              child: Transform.rotate(
-                angle: -0.05,
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: height * 0.06, vertical: height * 0.035),
-                  decoration: BoxDecoration(color: const Color(0xFFD7141B), borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 3))]),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(
-                      width: height * 0.115,
-                      height: height * 0.115,
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      alignment: Alignment.center,
-                      child: _chevron(Icons.chevron_right_rounded, height * 0.1, const Color(0xFFD7141B)),
-                    ),
-                    SizedBox(width: height * 0.05),
-                    Text('اطلب الآن', style: _t(height * 0.09, w: FontWeight.w800, color: Colors.white)),
-                  ]),
-                ),
-              ),
+              onTap: onAll,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text('عرض الكل', style: _t(13, w: FontWeight.w600, color: _R.red))),
             ),
           ),
         ]),
-      ),
-    ]);
+        const SizedBox(height: 4),
+        if (l == null)
+          for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: SkeletonBox(height: 64, radius: 16))
+        else if (l.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: _R.field, borderRadius: BorderRadius.circular(16)),
+            child: Text('ما اكو مطاعم بمنطقتك حالياً. جرّب تغيّر العنوان من فوك.', style: _t(13.5, w: FontWeight.w500, color: _R.sub)),
+          )
+        else
+          for (final m in l.take(6)) _NearbyRow(merchant: m),
+      ]),
+    );
   }
 }
 
-/// شريحة عرض من الإدارة (صورة العرض الحقيقية وعنوانه)
-class _PromoSlide extends StatelessWidget {
-  const _PromoSlide({required this.promo});
-  final Promotion promo;
-
+class _NearbyRow extends StatelessWidget {
+  const _NearbyRow({required this.merchant});
+  final Merchant merchant;
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: () async {
-          final mid = promo.merchantId;
-          if (mid == null) return;
-          final m = await catalogApi.merchant(mid).catchError((_) => null);
-          if (m != null && context.mounted) openMerchant(context, m);
-        },
-        child: Stack(fit: StackFit.expand, children: [
-          if ((promo.imageUrl ?? '').isNotEmpty)
-            WImage(promo.imageUrl, radius: 0, fallbackColor: const Color(0xFF2A1D14))
-          else
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3B2A1D), Color(0xFF1C140F), Color(0xFF0B0807)]),
+  Widget build(BuildContext context) {
+    final m = merchant;
+    final meta = [
+      if (m.description.isNotEmpty) m.description,
+      '${m.prepMinutes} دقيقة',
+      if (m.ratingCount > 0) '★ ${m.ratingAvg.toStringAsFixed(1)}',
+    ].join(' · ');
+    return Semantics(
+      button: true,
+      label: '${m.name}، $meta',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: () => openMerchant(context, m),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(width: 64, height: 64, child: WImage(m.coverUrl ?? m.logoUrl, radius: 0, fallbackIcon: Icons.restaurant_rounded)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.only(bottom: 10),
+                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEDF0F8)))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(15, w: FontWeight.w600, height: 1.35))),
+                    if (!m.isAcceptingOrders) const StatusPill('مغلق حالياً'),
+                  ]),
+                  const SizedBox(height: 2),
+                  Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(12, w: FontWeight.w400, color: _R.sub, height: 1.35)),
+                  const SizedBox(height: 2),
+                  Text(m.deliveryFee == 0 ? 'توصيل مجاني' : 'التوصيل ${iqd(m.deliveryFee)}', style: _t(12, w: FontWeight.w600, color: _R.teal, height: 1.35)),
+                ]),
               ),
             ),
-          const DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xB3000000)])),
-          ),
-          PositionedDirectional(
-            start: 16,
-            end: 16,
-            bottom: 30,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(promo.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: _t(20, w: FontWeight.w800, color: Colors.white)),
-              if (promo.description.isNotEmpty)
-                Text(promo.description, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(13, w: FontWeight.w500, color: _R.yellow)),
-            ]),
-          ),
-        ]),
-      );
-}
-
-// ---------------------------------------------------------------------
-// البحث
-// ---------------------------------------------------------------------
-class _SearchBox extends StatelessWidget {
-  const _SearchBox({required this.onTap});
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 13),
-        child: Semantics(
-          button: true,
-          label: 'ابحث عن مطعم أو وجبة',
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: onTap,
-            child: Container(
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25), border: Border.all(color: _R.line), boxShadow: _R.shadow),
-              child: Row(children: [
-                const Icon(Icons.search_rounded, size: 24, color: _R.ink),
-                const SizedBox(width: 12),
-                Text('ابحث عن مطعم أو وجبة ...', style: _t(13.5, w: FontWeight.w500, color: _R.muted)),
-              ]),
-            ),
-          ),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -836,107 +977,6 @@ class OffersScreen extends StatelessWidget {
                 ),
         ),
       );
-}
-
-// ---------------------------------------------------------------------
-// أقسام المطاعم: كل قسم يفتح البحث الحقيقي بكلمته
-// ---------------------------------------------------------------------
-class _Categories extends StatelessWidget {
-  const _Categories({required this.onMore});
-  final VoidCallback onMore;
-
-  static const _items = [
-    ('شاورما', 'assets/home/cat_shawarma.jpg'),
-    ('مشويات', 'assets/home/cat_grills.jpg'),
-    ('برغر', 'assets/home/cat_burger.jpg'),
-    ('بيتزا', 'assets/home/cat_pizza.jpg'),
-  ];
-
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(children: [
-            const Icon(Icons.restaurant_rounded, size: 22, color: _R.red),
-            const SizedBox(width: 6),
-            Text('أقسام المطاعم', style: _t(17, w: FontWeight.w800)),
-          ]),
-        ),
-        const SizedBox(height: 11),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 7),
-          child: LayoutBuilder(builder: (context, box) {
-            const gap = 6.5;
-            final w = (box.maxWidth - gap * 4) / 5;
-            final photoH = w * 101 / 149;
-            final h = photoH + 20;
-            return Row(children: [
-              for (final (label, asset) in _items) ...[
-                SizedBox(
-                  width: w,
-                  height: h,
-                  child: Semantics(
-                    button: true,
-                    label: label,
-                    excludeSemantics: true,
-                    child: Pressable(
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initialQuery: label))),
-                      child: Container(
-                        decoration: BoxDecoration(color: _R.tile, borderRadius: BorderRadius.circular(13), boxShadow: _R.shadow),
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(children: [
-                          SizedBox(height: photoH, width: w, child: Image.asset(asset, fit: BoxFit.cover, filterQuality: FilterQuality.high)),
-                          Expanded(child: Center(child: Text(label, maxLines: 1, style: _t(12, w: FontWeight.w800, height: 1)))),
-                        ]),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: gap),
-              ],
-              SizedBox(
-                width: w,
-                height: h,
-                child: Semantics(
-                  button: true,
-                  label: 'المزيد',
-                  excludeSemantics: true,
-                  child: Pressable(
-                    onTap: onMore,
-                    child: Container(
-                      decoration: BoxDecoration(color: _R.redDeep, borderRadius: BorderRadius.circular(15), boxShadow: const [BoxShadow(color: Color(0x40D60103), blurRadius: 10, offset: Offset(0, 4))]),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const _GridGlyph(size: 22),
-                        const SizedBox(height: 6),
-                        Text('المزيد', style: _t(12, w: FontWeight.w800, color: Colors.white, height: 1)),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
-            ]);
-          }),
-        ),
-      ]);
-}
-
-/// أيقونة "المزيد": أربعة مربعات بيضاء بحواف دائرية
-class _GridGlyph extends StatelessWidget {
-  const _GridGlyph({required this.size});
-  final double size;
-  @override
-  Widget build(BuildContext context) {
-    final s = size * 0.44;
-    Widget sq() => Container(width: s, height: s, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(s * 0.32)));
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [sq(), sq()]),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [sq(), sq()]),
-      ]),
-    );
-  }
 }
 
 
