@@ -100,7 +100,7 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
                         SizedBox(
                           height: 46,
                           width: double.infinity,
-                          child: CustomPaint(painter: _RouteLinePainter()),
+                          child: CustomPaint(painter: WColors.palette.name == 'kashi' ? _KashiFriezePainter() : _RouteLinePainter()),
                         ),
                         const SizedBox(height: 22),
                         Text(widget.headline, style: WText.display.copyWith(color: WColors.white)),
@@ -223,6 +223,41 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
 }
 
 enum _Mode { login, signup, reset }
+
+/// شريط نجوم الكاشي (تطبيق الزبون): نجمة ثمانية (مربعان متقاطعان) مكرّرة بعرض الشاشة.
+/// الأولى (جهة البداية) معبّاة بالفيروزي، والباقي خطوط بيضاء تخفت تدريجياً.
+class _KashiFriezePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = size.height;
+    final side = h * 0.62; // ضلع المربع
+    const gap = 14.0;
+    final step = side * 1.42 + gap;
+    final n = (size.width / step).floor().clamp(1, 12);
+    final cy = h / 2;
+    for (var i = 0; i < n; i++) {
+      // يبدأ من اليمين (بداية السطر بالعربي)
+      final cx = size.width - side * 0.71 - i * step;
+      final first = i == 0;
+      final paint = Paint()
+        ..color = first ? WColors.lime : WColors.white.withValues(alpha: (0.55 - i * 0.06).clamp(0.12, 0.55))
+        ..style = first ? PaintingStyle.fill : PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeJoin = StrokeJoin.round;
+      for (final turn in [0.0, 0.785398]) {
+        canvas.save();
+        canvas.translate(cx, cy);
+        canvas.rotate(turn);
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: side, height: side), Radius.circular(side * 0.08)), paint);
+        canvas.restore();
+      }
+      canvas.drawCircle(Offset(cx, cy), side * 0.16, Paint()..color = first ? WColors.white : WColors.white.withValues(alpha: 0.35));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
 
 /// خط مسار متموّج ينتهي بحلقة — نفس روح العلامة، بعرض الشاشة
 class _RouteLinePainter extends CustomPainter {
