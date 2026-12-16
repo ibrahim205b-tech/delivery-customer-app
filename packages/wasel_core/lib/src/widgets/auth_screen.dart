@@ -224,34 +224,29 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
 
 enum _Mode { login, signup, reset }
 
-/// شريط نجوم الكاشي (تطبيق الزبون): نجمة ثمانية (مربعان متقاطعان) مكرّرة بعرض الشاشة.
-/// الأولى (جهة البداية) معبّاة بالفيروزي، والباقي خطوط بيضاء تخفت تدريجياً.
+/// شريط شيفرونات (تطبيق الزبون): ">" شعار واصل مكرّر بعرض الشاشة.
+/// الأول (جهة البداية) فيروزي وعريض، والباقي أبيض يخفت تدريجياً — حركة «بالطريق إليك».
 class _KashiFriezePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final h = size.height;
-    final side = h * 0.62; // ضلع المربع
-    const gap = 14.0;
-    final step = side * 1.42 + gap;
-    final n = (size.width / step).floor().clamp(1, 12);
+    final ch = h * 0.7; // ارتفاع الشيفرون
+    final cw = ch * 0.5;
+    const gap = 18.0;
+    final step = cw + gap;
+    final n = (size.width / step).floor().clamp(1, 16);
     final cy = h / 2;
     for (var i = 0; i < n; i++) {
       // يبدأ من اليمين (بداية السطر بالعربي)
-      final cx = size.width - side * 0.71 - i * step;
+      final x = size.width - cw - 4 - i * step;
       final first = i == 0;
-      final paint = Paint()
-        ..color = first ? WColors.lime : WColors.white.withValues(alpha: (0.55 - i * 0.06).clamp(0.12, 0.55))
-        ..style = first ? PaintingStyle.fill : PaintingStyle.stroke
-        ..strokeWidth = 2.2
+      final p = Paint()
+        ..color = first ? WColors.lime : WColors.white.withValues(alpha: (0.6 - i * 0.05).clamp(0.1, 0.6))
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = first ? 7 : 4.5
+        ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
-      for (final turn in [0.0, 0.785398]) {
-        canvas.save();
-        canvas.translate(cx, cy);
-        canvas.rotate(turn);
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: side, height: side), Radius.circular(side * 0.08)), paint);
-        canvas.restore();
-      }
-      canvas.drawCircle(Offset(cx, cy), side * 0.16, Paint()..color = first ? WColors.white : WColors.white.withValues(alpha: 0.35));
+      canvas.drawPath(Path()..moveTo(x, cy - ch / 2)..lineTo(x + cw, cy)..lineTo(x, cy + ch / 2), p);
     }
   }
 

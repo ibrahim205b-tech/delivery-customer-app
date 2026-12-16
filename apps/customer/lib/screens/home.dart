@@ -205,7 +205,7 @@ class _HomeData {
 }
 
 // ---------------------------------------------------------------------
-// «كاشي»: الرأس — شعار النجمة + التوصيل إلى (يمين) · الإشعارات (يسار)
+// «كاشي»: الرأس — علامة واصل + التوصيل إلى (يمين) · الإشعارات (يسار)
 // ---------------------------------------------------------------------
 class _KHeader extends StatelessWidget {
   const _KHeader({required this.unread, required this.place, required this.onPlace, required this.onBell});
@@ -218,7 +218,7 @@ class _KHeader extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         child: Row(children: [
-          const _KashiMark(size: 40),
+          const _BrandMark(size: 40),
           const SizedBox(width: 10),
           Expanded(
             child: Semantics(
@@ -271,27 +271,38 @@ class _KHeader extends StatelessWidget {
       );
 }
 
-/// علامة «كاشي»: مربعان متقاطعان (نجمة ثمانية) بالأزرق والفيروزي
-class _KashiMark extends StatelessWidget {
-  const _KashiMark({required this.size});
+/// علامة واصل: مربع أزرق مدوّر فيه شيفرون الشعار ">"
+class _BrandMark extends StatelessWidget {
+  const _BrandMark({required this.size});
   final double size;
   @override
-  Widget build(BuildContext context) {
-    final sq = size * 0.7;
-    Widget box(Color c, double turn, {double opacity = 1}) => Transform.rotate(
-          angle: turn,
-          child: Opacity(opacity: opacity, child: Container(width: sq, height: sq, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(size * 0.1)))),
-        );
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(alignment: Alignment.center, children: [
-        box(_R.red, 0),
-        box(_R.teal, 0.785398, opacity: 0.85),
-        Container(width: size * 0.25, height: size * 0.25, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
-      ]),
-    );
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: _R.red, borderRadius: BorderRadius.circular(size * 0.3)),
+        child: CustomPaint(painter: _ChevronPainter(color: Colors.white, stroke: size * 0.11)),
+      );
+}
+
+/// شيفرون ">" واحد بوسط المساحة
+class _ChevronPainter extends CustomPainter {
+  _ChevronPainter({required this.color, required this.stroke});
+  final Color color;
+  final double stroke;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(Path()..moveTo(w * 0.42, h * 0.28)..lineTo(w * 0.64, h * 0.5)..lineTo(w * 0.42, h * 0.72), p);
   }
+
+  @override
+  bool shouldRepaint(covariant _ChevronPainter old) => old.color != color || old.stroke != stroke;
 }
 
 class _KSearch extends StatelessWidget {
@@ -321,25 +332,23 @@ class _KSearch extends StatelessWidget {
       );
 }
 
-/// نقش الكاشي: مربعات متقاطعة متكررة بالأبيض الشفاف
+/// نقش البانر: شيفرونات صغيرة ">" متكررة بالأبيض الشفاف (من شعار واصل)
 class _GirihPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = Colors.white.withValues(alpha: 0.18)
+      ..color = Colors.white.withValues(alpha: 0.14)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    const cell = 36.0;
-    for (var y = 0.0; y < size.height + cell; y += cell) {
-      for (var x = 0.0; x < size.width + cell; x += cell) {
-        final c = Offset(x + cell / 2, y + cell / 2);
-        final r = Rect.fromCenter(center: c, width: 20, height: 20);
-        canvas.drawRect(r, p);
-        canvas.save();
-        canvas.translate(c.dx, c.dy);
-        canvas.rotate(0.785398);
-        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: 20, height: 20), p);
-        canvas.restore();
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    const cell = 30.0;
+    var row = 0;
+    for (var y = 0.0; y < size.height + cell; y += cell, row++) {
+      final shift = row.isEven ? 0.0 : cell / 2;
+      for (var x = -cell; x < size.width + cell; x += cell) {
+        final cx = x + shift, cy = y + cell / 2;
+        canvas.drawPath(Path()..moveTo(cx - 4, cy - 7)..lineTo(cx + 4, cy)..lineTo(cx - 4, cy + 7), p);
       }
     }
   }
