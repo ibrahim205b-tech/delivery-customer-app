@@ -231,7 +231,7 @@ class _OtpScreenState extends State<OtpScreen> {
                 return Expanded(
                   child: AnimatedContainer(
                     duration: WDurations.fast,
-                    margin: EdgeInsets.only(left: i == 0 ? 0 : 8),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(
                       color: WColors.surface,
                       borderRadius: BorderRadius.circular(WRadius.md),

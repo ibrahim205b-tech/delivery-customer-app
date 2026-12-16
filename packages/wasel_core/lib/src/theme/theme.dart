@@ -130,7 +130,10 @@ ThemeData buildWaselTheme() {
     chipTheme: ChipThemeData(
       backgroundColor: WColors.surface,
       selectedColor: WColors.fg,
-      labelStyle: WText.label.copyWith(color: WColors.fg),
+      // المختار خلفيته داكنة، فنصّه فاتح (بدونها يختفي نص FilterChip المختار)
+      labelStyle: WText.label.copyWith(
+        color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? WColors.paper : WColors.fg),
+      ),
       secondaryLabelStyle: WText.label.copyWith(color: WColors.paper),
       side: BorderSide(color: WColors.line),
       shape: RoundedRectangleBorder(borderRadius: WRadius.all(WRadius.pill)),

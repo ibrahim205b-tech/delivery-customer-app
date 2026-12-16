@@ -289,10 +289,23 @@ class _ProductTile extends StatelessWidget {
                 if (p.description.isNotEmpty) Text(p.description, style: WText.small, maxLines: 2, overflow: TextOverflow.ellipsis),
                 const Spacer(),
                 Row(children: [
-                  Text(iqd(p.price), style: WText.price),
-                  if (!available) ...[const SizedBox(width: 8), const StatusPill('غير متوفر')],
-                  if (available && p.stock != null && p.stock! <= 5) ...[const SizedBox(width: 8), StatusPill('باقي ${p.stock}', tone: PillTone.warning)],
-                  const Spacer(),
+                  // السعر والسعر القديم والحالة بجهة، وأزرار الكمية بالجهة الثانية
+                  Expanded(
+                    child: Row(children: [
+                      Text(iqd(p.price), style: WText.price),
+                      if (p.isOnOffer) ...[
+                        const SizedBox(width: 6),
+                        // يتقلص فقط إذا ضاق السطر (مثلاً عند ظهور أزرار الكمية)
+                        Flexible(
+                          child: Text(iqd(p.compareAtPrice!),
+                              maxLines: 1, softWrap: false, overflow: TextOverflow.fade,
+                              style: WText.caption.copyWith(decoration: TextDecoration.lineThrough, decorationColor: WColors.inkFaint, color: WColors.inkFaint)),
+                        ),
+                      ],
+                      if (!available) ...[const SizedBox(width: 8), const StatusPill('غير متوفر')],
+                      if (available && p.stock != null && p.stock! <= 5) ...[const SizedBox(width: 8), StatusPill('باقي ${p.stock}', tone: PillTone.warning)],
+                    ]),
+                  ),
                   if (available)
                     ListenableBuilder(
                       listenable: app,
@@ -354,7 +367,15 @@ class _ProductSheetState extends State<_ProductSheet> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(p.name, style: WText.h1),
                 const SizedBox(height: 4),
-                Text(iqd(p.price), style: WText.price.copyWith(fontSize: 20, color: WColors.link)),
+                Row(children: [
+                  Text(iqd(p.price), style: WText.price.copyWith(fontSize: 20, color: WColors.link)),
+                  if (p.isOnOffer) ...[
+                    const SizedBox(width: 10),
+                    Text(iqd(p.compareAtPrice!), style: WText.body.copyWith(decoration: TextDecoration.lineThrough, decorationColor: WColors.inkFaint, color: WColors.inkFaint)),
+                    const SizedBox(width: 8),
+                    StatusPill('خصم ${p.discountPercent}٪', tone: PillTone.accent),
+                  ],
+                ]),
                 if (p.description.isNotEmpty) ...[const SizedBox(height: 10), Text(p.description, style: WText.body.copyWith(color: WColors.graphite))],
                 const SizedBox(height: 16),
                 TextField(controller: _note, decoration: const InputDecoration(labelText: 'ملاحظة (اختياري)', hintText: 'مثلاً: حار، بدون بصل')),

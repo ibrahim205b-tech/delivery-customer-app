@@ -13,6 +13,16 @@ class _MerchantsScreenState extends State<MerchantsScreen> {
   String? _status = 'pending';
   String _q = '';
   int _key = 0;
+  // أسماء الأقسام بالعربي بدل معرّفها الداخلي (cosmetics، bakery...)
+  Map<String, String> _catNames = {};
+
+  @override
+  void initState() {
+    super.initState();
+    catalogApi.categories().then((cs) {
+      if (mounted) setState(() => _catNames = {for (final c in cs) c.id: c.name});
+    }).catchError((_) {});
+  }
 
   Future<void> _open([Merchant? m]) async {
     final changed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => MerchantFormScreen(merchant: m)));
@@ -70,7 +80,7 @@ class _MerchantsScreenState extends State<MerchantsScreen> {
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(m.name, style: WText.bodyStrong),
-                                  Text('${m.categoryId} · ${m.ownerId == null ? 'بدون حساب تاجر' : 'مربوط بتاجر'}', style: WText.caption),
+                                  Text('${_catNames[m.categoryId] ?? m.categoryId} · ${m.ownerId == null ? 'بدون حساب تاجر' : 'مربوط بتاجر'}', style: WText.caption),
                                 ]),
                               ),
                               StatusPill(switch (m.status) { MerchantStatus.pending => 'بانتظار', MerchantStatus.approved => 'معتمد', MerchantStatus.suspended => 'موقوف' },

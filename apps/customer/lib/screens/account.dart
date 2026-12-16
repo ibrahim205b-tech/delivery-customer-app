@@ -10,7 +10,8 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: ListenableBuilder(
-          listenable: auth,
+          // الحساب + بيانات التطبيق (عدد العناوين يتحدث بعد التحميل)
+          listenable: Listenable.merge([auth, app]),
           builder: (context, _) {
             final p = auth.profile;
             return ListView(padding: EdgeInsets.zero, children: [
