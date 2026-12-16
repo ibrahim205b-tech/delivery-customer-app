@@ -184,31 +184,34 @@ class CartBar extends StatelessWidget {
                       child: _Pressable(
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen())),
                         child: Container(
-                          padding: const EdgeInsets.fromLTRB(10, 10, 18, 10),
-                          decoration: BoxDecoration(color: WColors.night, borderRadius: WRadius.all(WRadius.lg), boxShadow: WShadow.lifted),
+                          height: 60,
+                          padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 20, 0),
+                          decoration: BoxDecoration(
+                            color: WColors.ink,
+                            borderRadius: BorderRadius.circular(30),
+                            boxShadow: const [BoxShadow(color: Color(0x400E1838), blurRadius: 22, offset: Offset(0, 10))],
+                          ),
                           child: Row(children: [
                             Container(
                               width: 40,
                               height: 40,
                               alignment: Alignment.center,
-                              decoration: BoxDecoration(color: WColors.lime, borderRadius: WRadius.all(12)),
+                              decoration: BoxDecoration(color: WColors.lime, shape: BoxShape.circle),
                               child: AnimatedSwitcher(
                                 duration: WDurations.fast,
                                 transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                                child: Text('${app.cartCount}', key: ValueKey(app.cartCount), style: WText.number.copyWith(fontSize: 16, color: WColors.ink)),
+                                child: Text('${app.cartCount}', key: ValueKey(app.cartCount), style: WText.number.copyWith(fontSize: 16, color: WColors.white, fontWeight: FontWeight.w800)),
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               // mainAxisSize.min ضروري: الشريط بمكان bottomNavigationBar وياخذ ارتفاع الشاشة إذا العمود تمدد
                               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text('السلة', style: WText.bodyStrong.copyWith(color: WColors.white, fontWeight: FontWeight.w600)),
-                                Text(app.cartMerchant?.name ?? '', style: WText.caption.copyWith(color: WColors.inkFaint), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                Text('عرض السلة', style: WText.bodyStrong.copyWith(color: WColors.white, fontWeight: FontWeight.w800)),
+                                Text(app.cartMerchant?.name ?? '', style: WText.caption.copyWith(color: const Color(0xFFA9B3D3)), maxLines: 1, overflow: TextOverflow.ellipsis),
                               ]),
                             ),
-                            Text(iqd(app.cartSubtotal), style: WText.price.copyWith(color: WColors.lime, fontSize: 16)),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.chevron_left_rounded, color: WColors.white),
+                            Text(iqd(app.cartSubtotal), style: WText.price.copyWith(color: WColors.white, fontSize: 16, fontWeight: FontWeight.w800)),
                           ]),
                         ),
                       ),
@@ -261,19 +264,19 @@ class QtyStepper extends StatelessWidget {
                 onTap: onAdd,
                 excludeSemantics: true,
                 child: Material(
-                  color: WColors.night,
+                  color: WColors.lime,
                   borderRadius: WRadius.all(12),
                   child: InkWell(
                     borderRadius: WRadius.all(12),
                     onTap: onAdd,
-                    child: SizedBox(width: 40, height: 40, child: Icon(Icons.add_rounded, color: WColors.lime, size: 22)),
+                    child: SizedBox(width: 40, height: 40, child: Icon(Icons.add_rounded, color: WColors.white, size: 22)),
                   ),
                 ),
               )
             : Container(
                 key: const ValueKey('stepper'),
                 height: 40,
-                decoration: BoxDecoration(color: WColors.lime, borderRadius: WRadius.all(12)),
+                decoration: BoxDecoration(color: WColors.surfaceAlt, borderRadius: WRadius.all(12)),
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   _btn(qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, onRemove, 'نقّص'),
@@ -281,15 +284,15 @@ class QtyStepper extends StatelessWidget {
                     width: 24,
                     child: AnimatedSwitcher(
                       duration: WDurations.fast,
-                      child: Text('$qty', key: ValueKey(qty), textAlign: TextAlign.center, style: WText.number.copyWith(fontSize: 15, color: WColors.ink)),
+                      child: Text('$qty', key: ValueKey(qty), textAlign: TextAlign.center, style: WText.number.copyWith(fontSize: 15, color: WColors.fg, fontWeight: FontWeight.w800)),
                     ),
                   ),
-                  _btn(Icons.add_rounded, onAdd, 'زيد'),
+                  _btn(Icons.add_rounded, onAdd, 'زيد', color: WColors.link),
                 ]),
               ),
       );
 
-  Widget _btn(IconData i, VoidCallback f, String label) => Semantics(
+  Widget _btn(IconData i, VoidCallback f, String label, {Color? color}) => Semantics(
         container: true,
         button: true,
         label: label,
@@ -301,7 +304,7 @@ class QtyStepper extends StatelessWidget {
             f();
           },
           radius: 20,
-          child: Padding(padding: const EdgeInsets.all(8), child: Icon(i, size: 18, color: WColors.fg)),
+          child: Padding(padding: const EdgeInsets.all(8), child: Icon(i, size: 18, color: color ?? WColors.fg)),
         ),
       );
 }
