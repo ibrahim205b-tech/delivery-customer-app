@@ -32,28 +32,32 @@ void openCategory(BuildContext context, MerchantCategory c) {
 void openMerchant(BuildContext context, Merchant m) => Navigator.push(context, MaterialPageRoute(builder: (_) => MerchantPage(merchant: m)));
 
 // =====================================================================
-// الصفحة الرئيسية — تصميم «كاشي» المعتمد
+// الصفحة الرئيسية — تصميم «وصل»
 //
-// الترتيب: الرأس (العنوان، الإشعارات) ← «واصل يوصلك وين ما جنت» ← البحث ← [طلبك الشغّال]
-//   ← بانر العروض (أزرق بنقش الكاشي) ← أصناف الأكل ← مطاعم قريبة منك ← عروض خاصة.
+// الترتيب: الرأس (العنوان، الإشعارات) ← «شتشتهي اليوم؟» ← البحث ← [طلبك الشغّال]
+//   ← كوبون العروض ← أصناف الأكل (دوائر) ← مطاعم قريبة منك (بطاقات أفقية) ← عروض خاصة.
 // حالياً للمطاعم فقط ([kRestaurantsOnly])؛ أقسام الخدمات الأخرى تظهر فقط إذا انطفى المفتاح.
 // الألوان ثابتة (الصفحة مصممة للوضع الفاتح).
 // =====================================================================
 
 class _R {
-  static const page = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF0E1838);
-  static const sub = Color(0xFF5A6482);
-  static const muted = Color(0xFF8A93AE);
-  static const line = Color(0xFFE3E8F4);
-  static const field = Color(0xFFF2F5FC);
-  static const red = Color(0xFF1B3FA0); // الأزرق: لون التمييز بتصميم «كاشي»
-  static const teal = Color(0xFF12A5A0);
-  static const peachFood = Color(0xFFF2F5FC);
-  static const peachTaxi = Color(0xFFF2F5FC);
-  static const tile = Color(0xFFF2F5FC);
-  static const shadow = [BoxShadow(color: Color(0x0F0E1838), blurRadius: 14, offset: Offset(0, 4))];
+  static const page = Color(0xFFFBF6EC);
+  static const ink = Color(0xFF241631);
+  static const sub = Color(0xFF6E6178);
+  static const muted = Color(0xFF9A8FA3);
+  static const line = Color(0xFFE9E0D2);
+  static const field = Color(0xFFFFFFFF);
+  static const red = Color(0xFF4A2A6B); // الباذنجاني: لون التمييز بتصميم «وصل»
+  static const lime = Color(0xFFC8E64A);
+  static const peachFood = Color(0xFFF6F0E4);
+  static const peachTaxi = Color(0xFFF6F0E4);
+  static const tile = Color(0xFFF6F0E4);
+  static const shadow = [BoxShadow(color: Color(0x14241631), blurRadius: 14, offset: Offset(0, 4))];
 }
+
+/// عناوين «وصل» بخط Baloo
+TextStyle _d(double size, {FontWeight w = FontWeight.w800, Color color = _R.ink, double? height}) =>
+    WText.display.copyWith(fontSize: size, fontWeight: w, color: color, height: height ?? 1.2, letterSpacing: 0);
 
 TextStyle _t(double size, {FontWeight w = FontWeight.w700, Color color = _R.ink, double? height}) =>
     WText.body.copyWith(fontSize: size, fontWeight: w, color: color, height: height);
@@ -134,7 +138,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: _R.page,
-        bottomNavigationBar: const CartBar(),
         body: AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
           child: ListenableBuilder(
@@ -160,13 +163,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                          child: Text.rich(
-                            TextSpan(children: [
-                              const TextSpan(text: 'واصل يوصلك'),
-                              TextSpan(text: ' وين ما جنت.', style: _t(22, w: FontWeight.w800, color: _R.red, height: 1.25)),
-                            ]),
-                            style: _t(22, w: FontWeight.w800, height: 1.25),
-                          ),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(DateTime.now().hour < 12 ? 'صباح الخير' : 'مساء الخير', style: _t(15, w: FontWeight.w500, color: _R.sub, height: 1.3)),
+                            Text('شتشتهي اليوم؟', style: _d(30, height: 1.25)),
+                          ]),
                         ),
                         const SizedBox(height: 14),
                         _KSearch(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()))),
@@ -174,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 16),
                         _KBanner(offers: d?.offers ?? const [], promos: d?.promotions ?? const [], onRestaurants: _openRestaurants),
                         const SizedBox(height: 16),
-                        const _KFoodRow(),
+                        _KFoodRow(onAll: _openRestaurants),
                         if (!kRestaurantsOnly) ...[
                           const SizedBox(height: 16),
                           _Services(onRestaurants: _openRestaurants, onTaxi: _openTaxi),
@@ -205,7 +205,7 @@ class _HomeData {
 }
 
 // ---------------------------------------------------------------------
-// «كاشي»: الرأس — علامة واصل + التوصيل إلى (يمين) · الإشعارات (يسار)
+// «وصل»: الرأس — حبّة العنوان (يمين) · الإشعارات (يسار)
 // ---------------------------------------------------------------------
 class _KHeader extends StatelessWidget {
   const _KHeader({required this.unread, required this.place, required this.onPlace, required this.onBell});
@@ -217,27 +217,30 @@ class _KHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-        child: Row(children: [
-          const _BrandMark(size: 40),
-          const SizedBox(width: 10),
-          Expanded(
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Flexible(
             child: Semantics(
               button: true,
               label: 'التوصيل إلى: $place',
               excludeSemantics: true,
               child: GestureDetector(
                 onTap: onPlace,
-                behavior: HitTestBehavior.opaque,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text('التوصيل إلى', style: _t(12, w: FontWeight.w500, color: _R.sub, height: 1.3)),
-                  Row(children: [
-                    Flexible(child: Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(15, w: FontWeight.w700, height: 1.3))),
-                    const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: _R.ink),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 10, 0),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: _R.line, width: 1.5)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.location_on_outlined, size: 19, color: _R.red),
+                    const SizedBox(width: 6),
+                    Flexible(child: Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(14, w: FontWeight.w700, height: 1.2))),
+                    const SizedBox(width: 2),
+                    const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: _R.sub),
                   ]),
-                ]),
+                ),
               ),
             ),
           ),
+          const SizedBox(width: 10),
           Semantics(
             button: true,
             label: unread > 0 ? 'الإشعارات، $unread غير مقروءة' : 'الإشعارات',
@@ -247,7 +250,7 @@ class _KHeader extends StatelessWidget {
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _R.line, width: 1.5)),
+                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: _R.line, width: 1.5)),
                 child: Stack(clipBehavior: Clip.none, children: [
                   const Center(child: Icon(Icons.notifications_none_rounded, size: 22, color: _R.ink)),
                   if (unread > 0)
@@ -258,9 +261,9 @@ class _KHeader extends StatelessWidget {
                         constraints: const BoxConstraints(minWidth: 18),
                         height: 18,
                         padding: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: BoxDecoration(color: _R.teal, borderRadius: BorderRadius.circular(9)),
+                        decoration: BoxDecoration(color: WColors.coral, borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white, width: 1.5)),
                         alignment: Alignment.center,
-                        child: Text(unread > 99 ? '99+' : '$unread', style: _t(10.5, color: Colors.white, height: 1)),
+                        child: Text(unread > 99 ? '99+' : '$unread', style: _t(10, color: Colors.white, height: 1)),
                       ),
                     ),
                 ]),
@@ -271,93 +274,55 @@ class _KHeader extends StatelessWidget {
       );
 }
 
-/// علامة واصل: مربع أزرق مدوّر فيه شيفرون الشعار ">"
-class _BrandMark extends StatelessWidget {
-  const _BrandMark({required this.size});
-  final double size;
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: _R.red, borderRadius: BorderRadius.circular(size * 0.3)),
-        child: CustomPaint(painter: _ChevronPainter(color: Colors.white, stroke: size * 0.11)),
-      );
-}
-
-/// شيفرون ">" واحد بوسط المساحة
-class _ChevronPainter extends CustomPainter {
-  _ChevronPainter({required this.color, required this.stroke});
-  final Color color;
-  final double stroke;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(Path()..moveTo(w * 0.42, h * 0.28)..lineTo(w * 0.64, h * 0.5)..lineTo(w * 0.42, h * 0.72), p);
-  }
-
-  @override
-  bool shouldRepaint(covariant _ChevronPainter old) => old.color != color || old.stroke != stroke;
-}
-
+/// البحث: حقل أبيض + زر داكن (الاثنين يفتحون شاشة البحث)
 class _KSearch extends StatelessWidget {
   const _KSearch({required this.onTap});
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Semantics(
-          button: true,
-          label: 'ابحث عن مطعم أو أكلة',
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: onTap,
-            child: Container(
-              height: 50,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: _R.field, borderRadius: BorderRadius.circular(14)),
-              child: Row(children: [
-                const Icon(Icons.search_rounded, size: 21, color: _R.red),
-                const SizedBox(width: 10),
-                Text('ابحث عن مطعم أو أكلة', style: _t(15, w: FontWeight.w400, color: _R.sub)),
-              ]),
+        child: Row(children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: 'ابحث عن مطعم أو أكلة',
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: onTap,
+                child: Container(
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(color: _R.field, borderRadius: BorderRadius.circular(18), border: Border.all(color: _R.line, width: 1.5)),
+                  child: Row(children: [
+                    const Icon(Icons.search_rounded, size: 21, color: _R.sub),
+                    const SizedBox(width: 10),
+                    Flexible(child: Text('كباب، بيتزا، اسم مطعم…', maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(15, w: FontWeight.w400, color: _R.sub))),
+                  ]),
+                ),
+              ),
             ),
           ),
-        ),
+          const SizedBox(width: 10),
+          Semantics(
+            button: true,
+            label: 'بحث متقدم',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: onTap,
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: _R.ink, borderRadius: BorderRadius.circular(18)),
+                child: const Icon(Icons.tune_rounded, color: _R.lime, size: 22),
+              ),
+            ),
+          ),
+        ]),
       );
 }
 
-/// نقش البانر: شيفرونات صغيرة ">" متكررة بالأبيض الشفاف (من شعار واصل)
-class _GirihPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = Colors.white.withValues(alpha: 0.14)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    const cell = 30.0;
-    var row = 0;
-    for (var y = 0.0; y < size.height + cell; y += cell, row++) {
-      final shift = row.isEven ? 0.0 : cell / 2;
-      for (var x = -cell; x < size.width + cell; x += cell) {
-        final cx = x + shift, cy = y + cell / 2;
-        canvas.drawPath(Path()..moveTo(cx - 4, cy - 7)..lineTo(cx + 4, cy)..lineTo(cx - 4, cy + 7), p);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// البانر الأزرق: أكبر خصم حقيقي + عروض الإدارة، وإذا ما اكو شي شريحة واصل.
+/// كوبون العروض: أكبر خصم حقيقي + عروض الإدارة، وإذا ما اكو شي كوبون واصل.
+/// مقصوص مثل الكوبون: نص يمين، خط متقطع، وكعب يسار بيه الخصم.
 class _KBanner extends StatefulWidget {
   const _KBanner({required this.offers, required this.promos, required this.onRestaurants});
   final List<(Product, Merchant)> offers;
@@ -371,6 +336,7 @@ class _KBannerState extends State<_KBanner> {
   final _ctrl = PageController();
   Timer? _auto;
   int _page = 0;
+  static const _stub = 104.0;
 
   (Product, Merchant)? get _best {
     if (widget.offers.isEmpty) return null;
@@ -395,7 +361,7 @@ class _KBannerState extends State<_KBanner> {
     super.dispose();
   }
 
-  Widget _slide({required Widget image, required String tag, required String title, String? sub, required VoidCallback onTap, required String label}) => Semantics(
+  Widget _slide({required Widget stub, required String tag, required String title, String? sub, required VoidCallback onTap, required String label}) => Semantics(
         button: true,
         label: label,
         excludeSemantics: true,
@@ -403,63 +369,61 @@ class _KBannerState extends State<_KBanner> {
           onTap: onTap,
           child: Container(
             color: _R.red,
-            child: Stack(fit: StackFit.expand, children: [
-              CustomPaint(painter: _GirihPainter()),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: FractionallySizedBox(widthFactor: 0.46, heightFactor: 1, child: image),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FractionallySizedBox(
-                  widthFactor: 0.54,
-                  heightFactor: 1,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 10, 14),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(color: _R.teal, borderRadius: BorderRadius.circular(99)),
-                        child: Text(tag, style: _t(11, w: FontWeight.w600, color: Colors.white, height: 1.4)),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: _t(20, w: FontWeight.w800, color: Colors.white, height: 1.2)),
-                      if (sub != null) ...[
-                        const SizedBox(height: 6),
-                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(12, w: FontWeight.w500, color: Colors.white.withValues(alpha: 0.85))),
-                      ],
-                    ]),
-                  ),
+            child: Row(children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(18, 16, 12, 14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tag, style: _t(12, w: FontWeight.w700, color: _R.lime, height: 1.3)),
+                    const SizedBox(height: 4),
+                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: _d(20, color: Colors.white, height: 1.2)),
+                    if (sub != null) ...[
+                      const SizedBox(height: 4),
+                      Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(12, w: FontWeight.w500, color: Colors.white.withValues(alpha: 0.8))),
+                    ],
+                  ]),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: WDashedLine(vertical: true, color: Colors.white.withValues(alpha: 0.35)),
+              ),
+              SizedBox(width: _stub, child: Center(child: stub)),
             ]),
           ),
         ),
+      );
+
+  Widget _percent(int p) => Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('$p%', textDirection: TextDirection.ltr, style: _d(32, color: _R.lime, height: 1)),
+        const SizedBox(height: 2),
+        Text('خصم', style: _t(12, w: FontWeight.w700, color: Colors.white, height: 1.2)),
+      ]);
+
+  Widget get _markStub => Container(
+        width: 54,
+        height: 54,
+        decoration: const BoxDecoration(color: _R.lime, shape: BoxShape.circle),
+        child: CustomPaint(painter: _ChevronPainter(color: _R.ink, stroke: 6)),
       );
 
   Widget _first(BuildContext context) {
     final best = _best;
     if (best == null) {
       return _slide(
-        image: Container(color: const Color(0xFF16224A), child: Image.asset('assets/home/banner_food.png', fit: BoxFit.cover, alignment: Alignment.centerLeft)),
+        stub: _markStub,
         tag: 'واصل',
-        title: 'أطيب مطاعم\nمنطقتك',
-        sub: 'اطلب هسه ويوصلك لباب البيت',
+        title: 'أطيب مطاعم منطقتك لباب البيت',
+        sub: 'اطلب هسه ويوصلك',
         onTap: widget.onRestaurants,
         label: 'أطيب مطاعم منطقتك، اطلب الآن',
       );
     }
     final (p, m) = best;
-    final asset = _offerAsset(p.name);
-    final img = p.images.isNotEmpty
-        ? WImage(p.images.first, radius: 0)
-        : asset != null
-            ? Image.asset(asset, fit: BoxFit.cover)
-            : Image.asset('assets/home/banner_food.png', fit: BoxFit.cover);
     return _slide(
-      image: img,
-      tag: 'عرض اليوم',
-      title: '${p.name}\nبخصم ${p.discountPercent}٪',
+      stub: _percent(p.discountPercent),
+      tag: 'كوبون اليوم',
+      title: p.name,
       sub: m.name,
       onTap: () => showProductSheet(context, m, p),
       label: '${p.name} بخصم ${p.discountPercent}٪ من ${m.name}',
@@ -467,7 +431,14 @@ class _KBannerState extends State<_KBanner> {
   }
 
   Widget _promo(BuildContext context, Promotion promo) => _slide(
-        image: (promo.imageUrl ?? '').isNotEmpty ? WImage(promo.imageUrl, radius: 0, fallbackColor: const Color(0xFF16224A)) : Image.asset('assets/home/banner_food.png', fit: BoxFit.cover),
+        stub: (promo.imageUrl ?? '').isNotEmpty
+            ? Container(
+                width: 66,
+                height: 66,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _R.lime, width: 3)),
+                child: ClipOval(child: WImage(promo.imageUrl, radius: 0, fallbackColor: const Color(0xFF2F1E40))),
+              )
+            : _markStub,
         tag: 'عرض',
         title: promo.title,
         sub: promo.description.isEmpty ? null : promo.description,
@@ -484,39 +455,69 @@ class _KBannerState extends State<_KBanner> {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: SizedBox(
-          height: 156,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: Stack(children: [
-              PageView(
+          height: 128,
+          child: Stack(clipBehavior: Clip.none, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: PageView(
                 controller: _ctrl,
                 onPageChanged: (i) => setState(() => _page = i),
                 children: [_first(context), for (final p in widget.promos) _promo(context, p)],
               ),
-              if (_count > 1)
-                PositionedDirectional(
-                  start: 18,
-                  bottom: 12,
-                  child: Row(children: [
-                    for (var i = 0; i < _count; i++)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        margin: const EdgeInsetsDirectional.only(end: 5),
-                        width: i == _page ? 16 : 6,
-                        height: 6,
-                        decoration: BoxDecoration(color: i == _page ? Colors.white : Colors.white54, borderRadius: BorderRadius.circular(3)),
-                      ),
-                  ]),
-                ),
-            ]),
-          ),
+            ),
+            // ثقبين الكوبون على خط القص
+            for (final top in [true, false])
+              PositionedDirectional(
+                end: _stub - 11,
+                top: top ? -11 : null,
+                bottom: top ? null : -11,
+                child: const SizedBox(width: 22, height: 22, child: DecoratedBox(decoration: BoxDecoration(color: _R.page, shape: BoxShape.circle))),
+              ),
+            if (_count > 1)
+              PositionedDirectional(
+                start: 18,
+                bottom: 10,
+                child: Row(children: [
+                  for (var i = 0; i < _count; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      margin: const EdgeInsetsDirectional.only(end: 5),
+                      width: i == _page ? 16 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(color: i == _page ? _R.lime : Colors.white38, borderRadius: BorderRadius.circular(3)),
+                    ),
+                ]),
+              ),
+          ]),
         ),
       );
 }
 
-/// أصناف الأكل: كل صنف يفتح البحث الحقيقي بكلمته
+/// شيفرون ">" واحد بوسط المساحة (علامة واصل)
+class _ChevronPainter extends CustomPainter {
+  _ChevronPainter({required this.color, required this.stroke});
+  final Color color;
+  final double stroke;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(Path()..moveTo(w * 0.42, h * 0.3)..lineTo(w * 0.62, h * 0.5)..lineTo(w * 0.42, h * 0.7), p);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChevronPainter old) => old.color != color || old.stroke != stroke;
+}
+
+/// أصناف الأكل: دوائر بصور، كل صنف يفتح البحث الحقيقي بكلمته، و«الكل» يفتح المطاعم
 class _KFoodRow extends StatelessWidget {
-  const _KFoodRow();
+  const _KFoodRow({required this.onAll});
+  final VoidCallback onAll;
   static const _items = [
     ('مشاوي', 'assets/home/cat_grills.jpg'),
     ('برغر', 'assets/home/cat_burger.jpg'),
@@ -524,40 +525,41 @@ class _KFoodRow extends StatelessWidget {
     ('شاورما', 'assets/home/cat_shawarma.jpg'),
   ];
 
+  Widget _circle(String label, Widget child, VoidCallback onTap) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Pressable(
+          onTap: onTap,
+          child: SizedBox(
+            width: 64,
+            child: Column(children: [
+              Container(
+                width: 62,
+                height: 62,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3), boxShadow: _R.shadow),
+                child: ClipOval(child: child),
+              ),
+              const SizedBox(height: 6),
+              Text(label, maxLines: 1, style: _t(13, w: FontWeight.w700, height: 1.2)),
+            ]),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(children: [
-          for (var i = 0; i < _items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(
-              child: Semantics(
-                button: true,
-                label: _items[i].$1,
-                excludeSemantics: true,
-                child: Pressable(
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initialQuery: _items[i].$1))),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(6, 8, 6, 10),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFDCE2F2), width: 1.5)),
-                    child: Column(children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: SizedBox(height: 52, width: double.infinity, child: Image.asset(_items[i].$2, fit: BoxFit.cover, filterQuality: FilterQuality.high)),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(_items[i].$1, maxLines: 1, style: _t(13, w: FontWeight.w600, height: 1.2)),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ],
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          for (final it in _items)
+            _circle(it.$1, Image.asset(it.$2, fit: BoxFit.cover, filterQuality: FilterQuality.high),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initialQuery: it.$1)))),
+          _circle('الكل', const ColoredBox(color: _R.red, child: Icon(Icons.grid_view_rounded, color: _R.lime, size: 24)), onAll),
         ]),
       );
 }
 
-/// مطاعم قريبة منك: مطاعم المنطقة الحقيقية
+/// مطاعم قريبة منك: بطاقات أفقية بصورة، تقييم، وقت التوصيل
 class _Nearby extends StatelessWidget {
   const _Nearby({required this.list, required this.onAll});
   final List<Merchant>? list;
@@ -566,46 +568,62 @@ class _Nearby extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = list;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: Text('مطاعم قريبة منك', style: _t(18, w: FontWeight.w800))),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(children: [
+          Expanded(child: Text('مطاعم قريبة منك', style: _d(20))),
           Semantics(
             button: true,
             child: GestureDetector(
               onTap: onAll,
               behavior: HitTestBehavior.opaque,
-              child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text('عرض الكل', style: _t(13, w: FontWeight.w600, color: _R.red))),
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text('الكل', style: _t(14, w: FontWeight.w700, color: _R.red))),
             ),
           ),
         ]),
-        const SizedBox(height: 4),
-        if (l == null)
-          for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: SkeletonBox(height: 64, radius: 16))
-        else if (l.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: _R.field, borderRadius: BorderRadius.circular(16)),
-            child: Text('ما اكو مطاعم بمنطقتك حالياً. جرّب تغيّر العنوان من فوك.', style: _t(13.5, w: FontWeight.w500, color: _R.sub)),
-          )
-        else
-          for (final m in l.take(6)) _NearbyRow(merchant: m),
-      ]),
-    );
+      ),
+      const SizedBox(height: 4),
+      if (l == null)
+        SizedBox(
+          height: 176,
+          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), children: const [
+            SkeletonBox(width: 236, height: 172, radius: 22),
+            SizedBox(width: 12),
+            SkeletonBox(width: 236, height: 172, radius: 22),
+          ]),
+        )
+      else if (l.isEmpty)
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: _R.line, width: 1.5)),
+          child: Text('ما اكو مطاعم بمنطقتك حالياً. جرّب تغيّر العنوان من فوك.', style: _t(13.5, w: FontWeight.w500, color: _R.sub)),
+        )
+      else
+        SizedBox(
+          height: 176,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            itemCount: l.length.clamp(0, 8),
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, i) => _NearbyCard(merchant: l[i]),
+          ),
+        ),
+    ]);
   }
 }
 
-class _NearbyRow extends StatelessWidget {
-  const _NearbyRow({required this.merchant});
+class _NearbyCard extends StatelessWidget {
+  const _NearbyCard({required this.merchant});
   final Merchant merchant;
   @override
   Widget build(BuildContext context) {
     final m = merchant;
     final meta = [
       if (m.description.isNotEmpty) m.description,
-      '${m.prepMinutes} دقيقة',
-      if (m.ratingCount > 0) '★ ${m.ratingAvg.toStringAsFixed(1)}',
+      m.deliveryFee == 0 ? 'توصيل مجاني' : 'توصيل ${iqd(m.deliveryFee).replaceAll(' د.ع', '')}',
     ].join(' · ');
     return Semantics(
       button: true,
@@ -613,35 +631,48 @@ class _NearbyRow extends StatelessWidget {
       excludeSemantics: true,
       child: Pressable(
         onTap: () => openMerchant(context, m),
-        child: Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Row(children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: SizedBox(width: 64, height: 64, child: WImage(m.coverUrl ?? m.logoUrl, radius: 0, fallbackIcon: Icons.restaurant_rounded)),
+        child: Container(
+          width: 236,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: _R.line, width: 1.5)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(
+              height: 108,
+              width: double.infinity,
+              child: Stack(fit: StackFit.expand, children: [
+                WImage(m.coverUrl ?? m.logoUrl, radius: 0, fallbackIcon: Icons.restaurant_rounded),
+                if (m.ratingCount > 0)
+                  PositionedDirectional(
+                    top: 10,
+                    start: 10,
+                    child: _pill('★ ${m.ratingAvg.toStringAsFixed(1)}', Colors.white, _R.ink),
+                  ),
+                PositionedDirectional(
+                  bottom: 10,
+                  end: 10,
+                  child: m.isAcceptingOrders ? _pill('${m.prepMinutes} د', _R.lime, _R.ink) : _pill('مغلق حالياً', _R.ink, Colors.white),
+                ),
+              ]),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.only(bottom: 10),
-                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEDF0F8)))),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Expanded(child: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(15, w: FontWeight.w600, height: 1.35))),
-                    if (!m.isAcceptingOrders) const StatusPill('مغلق حالياً'),
-                  ]),
-                  const SizedBox(height: 2),
-                  Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(12, w: FontWeight.w400, color: _R.sub, height: 1.35)),
-                  const SizedBox(height: 2),
-                  Text(m.deliveryFee == 0 ? 'توصيل مجاني' : 'التوصيل ${iqd(m.deliveryFee)}', style: _t(12, w: FontWeight.w600, color: _R.teal, height: 1.35)),
-                ]),
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 9, 14, 0),
+              child: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _d(16, w: FontWeight.w700, height: 1.3)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 1, 14, 0),
+              child: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(13, w: FontWeight.w400, color: _R.sub, height: 1.35)),
             ),
           ]),
         ),
       ),
     );
   }
+
+  Widget _pill(String text, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+        child: Text(text, style: _t(12, w: FontWeight.w700, color: fg, height: 1.3)),
+      );
 }
 
 // ---------------------------------------------------------------------

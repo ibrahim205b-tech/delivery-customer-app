@@ -188,7 +188,7 @@ class CartBar extends StatelessWidget {
                           padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 20, 0),
                           decoration: BoxDecoration(
                             color: WColors.ink,
-                            borderRadius: BorderRadius.circular(30),
+                            borderRadius: BorderRadius.circular(20),
                             boxShadow: const [BoxShadow(color: Color(0x400E1838), blurRadius: 22, offset: Offset(0, 10))],
                           ),
                           child: Row(children: [
@@ -196,19 +196,19 @@ class CartBar extends StatelessWidget {
                               width: 40,
                               height: 40,
                               alignment: Alignment.center,
-                              decoration: BoxDecoration(color: WColors.lime, shape: BoxShape.circle),
+                              decoration: BoxDecoration(color: WColors.lime, borderRadius: BorderRadius.circular(14)),
                               child: AnimatedSwitcher(
                                 duration: WDurations.fast,
                                 transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                                child: Text('${app.cartCount}', key: ValueKey(app.cartCount), style: WText.number.copyWith(fontSize: 16, color: WColors.white, fontWeight: FontWeight.w800)),
+                                child: Text('${app.cartCount}', key: ValueKey(app.cartCount), style: WText.number.copyWith(fontSize: 18, color: WColors.ink, fontWeight: FontWeight.w800)),
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               // mainAxisSize.min ضروري: الشريط بمكان bottomNavigationBar وياخذ ارتفاع الشاشة إذا العمود تمدد
                               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text('عرض السلة', style: WText.bodyStrong.copyWith(color: WColors.white, fontWeight: FontWeight.w800)),
-                                Text(app.cartMerchant?.name ?? '', style: WText.caption.copyWith(color: const Color(0xFFA9B3D3)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                Text('شوف الوصل', style: WText.h3.copyWith(fontFamily: WColors.palette.displayFont, color: WColors.white, fontWeight: FontWeight.w700, height: 1.2)),
+                                Text(app.cartMerchant?.name ?? '', style: WText.caption.copyWith(color: const Color(0xFFB7ABC2)), maxLines: 1, overflow: TextOverflow.ellipsis),
                               ]),
                             ),
                             Text(iqd(app.cartSubtotal), style: WText.price.copyWith(color: WColors.white, fontSize: 16, fontWeight: FontWeight.w800)),
@@ -269,7 +269,7 @@ class QtyStepper extends StatelessWidget {
                   child: InkWell(
                     borderRadius: WRadius.all(12),
                     onTap: onAdd,
-                    child: SizedBox(width: 40, height: 40, child: Icon(Icons.add_rounded, color: WColors.white, size: 22)),
+                    child: SizedBox(width: 40, height: 40, child: Icon(Icons.add_rounded, color: WColors.ink, size: 22)),
                   ),
                 ),
               )

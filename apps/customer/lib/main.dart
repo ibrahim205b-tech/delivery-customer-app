@@ -10,7 +10,7 @@ late final CustomerState app;
 
 Future<void> main() async {
   // هوية تطبيق الزبون: «كاشي». تطبيقا التاجر والإدارة يبقون على الهوية الأصلية.
-  WColors.palette = WPalette.kashi;
+  WColors.palette = WPalette.wasl;
   final ready = await bootstrapWasel();
   if (ready) {
     auth = AuthController();

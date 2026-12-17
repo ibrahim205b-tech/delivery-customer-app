@@ -45,49 +45,57 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
-  Widget _card({required Widget child, EdgeInsets padding = const EdgeInsets.all(16)}) => Container(
-        padding: padding,
-        decoration: BoxDecoration(color: WColors.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: WColors.line)),
-        child: child,
-      );
+  static const _plum = Color(0xFF4A2A6B);
+  static const _ink = Color(0xFF241631);
+  static const _paperLine = Color(0xFFE3D8C8);
 
-  Widget _tile(IconData icon, Color bg, Color fg) => Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-        child: Icon(icon, color: fg, size: 22),
+  /// صف شفاف على الخلفية الباذنجانية (العنوان، الدفع)
+  Widget _darkRow({required IconData icon, required String label, required String value, String? extra, String? action, VoidCallback? onTap}) => Material(
+        color: Colors.white.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              Icon(icon, color: WColors.lime, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: WText.caption.copyWith(color: Colors.white70)),
+                  Text(value, style: WText.bodyStrong.copyWith(color: Colors.white, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (extra != null) Text(extra, style: WText.caption.copyWith(color: Colors.white70), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              if (action != null) Text(action, style: WText.label.copyWith(color: WColors.lime, fontWeight: FontWeight.w700, fontSize: 14)),
+            ]),
+          ),
+        ),
       );
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: WColors.paper,
+        backgroundColor: _plum,
         appBar: AppBar(
-          toolbarHeight: 72,
-          backgroundColor: WColors.paper,
+          toolbarHeight: 68,
+          backgroundColor: _plum,
+          foregroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           automaticallyImplyLeading: false,
           titleSpacing: 16,
           title: Row(children: [
             Material(
-              color: WColors.surface,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: WColors.line)),
+              color: Colors.white.withValues(alpha: 0.14),
+              shape: const CircleBorder(),
               child: InkWell(
-                borderRadius: BorderRadius.circular(14),
+                customBorder: const CircleBorder(),
                 onTap: () => Navigator.pop(context),
-                child: Tooltip(message: 'رجوع', child: SizedBox(width: 44, height: 44, child: Icon(Icons.arrow_back_rounded, color: WColors.fg))),
+                child: const Tooltip(message: 'رجوع', child: SizedBox(width: 44, height: 44, child: Icon(Icons.arrow_back_rounded, color: Colors.white))),
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: app,
-                builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text('السلة', style: WText.h2.copyWith(fontWeight: FontWeight.w800)),
-                  if (app.cartMerchant != null && app.cart.isNotEmpty)
-                    Text('من ${app.cartMerchant!.name}', style: WText.small.copyWith(color: WColors.inkMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                ]),
-              ),
-            ),
+            Text('وصلك', style: WText.display.copyWith(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white, height: 1.2)),
           ]),
         ),
         body: ListenableBuilder(
@@ -95,11 +103,14 @@ class _CartScreenState extends State<CartScreen> {
           builder: (context, _) {
             final m = app.cartMerchant;
             if (m == null || app.cart.isEmpty) {
-              return EmptyView(
-                icon: Icons.shopping_bag_outlined,
-                title: 'سلتك فارغة',
-                message: 'ضيف أكل من أي مطعم وترجع هنا.',
-                action: WButton('رجوع للمطاعم', onPressed: () => Navigator.pop(context), kind: WButtonKind.secondary, expand: false),
+              return Container(
+                color: WColors.paper,
+                child: EmptyView(
+                  icon: Icons.receipt_long_outlined,
+                  title: 'وصلك فارغ',
+                  message: 'ضيف أكل من أي مطعم وترجع هنا.',
+                  action: WButton('رجوع للمطاعم', onPressed: () => Navigator.pop(context), kind: WButtonKind.secondary, expand: false),
+                ),
               );
             }
             final a = app.selectedAddress;
@@ -109,104 +120,81 @@ class _CartScreenState extends State<CartScreen> {
             final saved = app.cart.fold<int>(0, (s, l) => s + (l.product.isOnOffer ? (l.product.compareAtPrice! - l.product.price) * l.qty : 0));
             return Column(children: [
               Expanded(
-                child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
-                  _card(
-                    padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      for (var i = 0; i < app.cart.length; i++) ...[
-                        if (i > 0) Divider(height: 1, color: WColors.line),
-                        _line(app.cart[i], m),
-                      ],
-                      Divider(height: 1, color: WColors.line),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.add_rounded, size: 20),
-                          label: const Text('أضف أكل ثاني'),
-                        ),
-                      ),
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  _card(
-                    padding: const EdgeInsets.all(14),
-                    child: InkWell(
-                      onTap: () => pickAddressSheet(context, onAddNew: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressFormScreen()))),
-                      child: Row(children: [
-                        _tile(Icons.location_on_rounded, WColors.blueSoft, WColors.link),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('التوصيل إلى', style: WText.caption),
-                            Text(a?.oneLine ?? 'اختار أو أضف عنوان', style: WText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            if (a != null && a.landmark.isNotEmpty) Text(landmarkAr(a.landmark), style: WText.small, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          ]),
-                        ),
-                        Text(a == null ? 'إضافة' : 'تغيير', style: WText.label.copyWith(color: WColors.link, fontWeight: FontWeight.w700)),
+                child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 16), children: [
+                  // الوصل نفسه: ورقة بيضاء وأسفلها مسنّن
+                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                      decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Row(children: [
+                          Expanded(child: Text(m.name, style: WText.h2.copyWith(color: _ink, fontSize: 18, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          TextButton(onPressed: () => Navigator.pop(context), child: const Text('+ ضيف أكل')),
+                        ]),
+                        const Padding(padding: EdgeInsets.only(top: 4, bottom: 8), child: WDashedLine(color: _paperLine)),
+                        for (final l in app.cart) _line(l, m),
+                        const Padding(padding: EdgeInsets.only(top: 8, bottom: 8), child: WDashedLine(color: _paperLine)),
+                        _sum('المنتجات', iqd(app.cartSubtotal)),
+                        _sum('التوصيل', m.deliveryFee == 0 ? 'مجاني' : iqd(m.deliveryFee)),
+                        if (saved > 0) _sum('وفّرت', '−${iqd(saved)}', color: const Color(0xFF4C6A00), bold: true),
+                        const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: WDashedLine(color: _paperLine)),
+                        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                          Expanded(child: Text('المجموع', style: WText.h2.copyWith(color: _ink, fontSize: 20, fontWeight: FontWeight.w800, height: 1.2))),
+                          Text(iqd(total), textDirection: TextDirection.ltr, style: WText.price.copyWith(color: _ink, fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),
+                        ]),
                       ]),
                     ),
+                    const WZigzag(color: Colors.white, height: 10, tooth: 12, up: false),
+                  ]),
+                  const SizedBox(height: 18),
+                  _darkRow(
+                    icon: Icons.location_on_outlined,
+                    label: 'يوصل إلى',
+                    value: a?.oneLine ?? 'اختار أو أضف عنوان',
+                    extra: a != null && a.landmark.isNotEmpty ? landmarkAr(a.landmark) : null,
+                    action: a == null ? 'إضافة' : 'تغيير',
+                    onTap: () => pickAddressSheet(context, onAddNew: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressFormScreen()))),
                   ),
                   const SizedBox(height: 10),
-                  _card(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(children: [
-                      _tile(Icons.payments_outlined, WColors.limeSoft, WColors.limeDeep),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('طريقة الدفع', style: WText.caption),
-                          Text('نقداً عند الاستلام', style: WText.bodyStrong),
-                        ]),
-                      ),
-                      Icon(Icons.check_circle_rounded, color: WColors.limeDeep),
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
+                  _darkRow(icon: Icons.payments_outlined, label: 'الدفع', value: 'نقداً عند الاستلام'),
+                  const SizedBox(height: 10),
                   TextField(
                     controller: _note,
                     maxLines: 2,
                     maxLength: 500,
+                    style: WText.body.copyWith(color: Colors.white),
                     decoration: InputDecoration(
                       hintText: 'ملاحظة للمطعم أو للمندوب (اختياري)',
+                      hintStyle: WText.body.copyWith(color: Colors.white60),
+                      counterStyle: WText.caption.copyWith(color: Colors.white60),
                       filled: true,
-                      fillColor: WColors.surface,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: WColors.line)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: WColors.line)),
+                      fillColor: Colors.white.withValues(alpha: 0.1),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: WColors.lime, width: 1.5)),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  _card(
-                    child: Column(children: [
-                      _sum('المنتجات', iqd(app.cartSubtotal)),
-                      _sum('التوصيل', m.deliveryFee == 0 ? 'مجاني' : iqd(m.deliveryFee)),
-                      if (saved > 0) _sum('وفّرت', iqd(saved), color: WColors.limeDeep),
-                      Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Divider(height: 1, color: WColors.line)),
-                      _sum('المجموع', iqd(total), strong: true),
-                    ]),
-                  ),
                   if (belowMin) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
                     StatusPill('الحد الأدنى للطلب من هذا المطعم ${iqd(minOrder)}', tone: PillTone.warning, icon: Icons.info_outline_rounded),
                   ],
                   if (!m.isOpenNow) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
                     const StatusPill('المطعم مغلق هسه، ما يستقبل طلبات', tone: PillTone.danger, icon: Icons.schedule_rounded),
                   ],
                 ]),
               ),
               SafeArea(
                 top: false,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                  decoration: BoxDecoration(color: WColors.paper, border: Border(top: BorderSide(color: WColors.line))),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
                   child: SizedBox(
-                    height: 58,
+                    height: 60,
                     child: WButton(
-                      'تأكيد الطلب',
+                      'ثبّت الطلب',
                       onPressed: belowMin || a == null || !m.isOpenNow ? null : _place,
                       loading: _placing,
-                      trailing: Text(iqd(total), style: WText.price.copyWith(color: WColors.ink, fontWeight: FontWeight.w800)),
+                      trailing: Text(iqd(total), style: WText.price.copyWith(color: _ink, fontWeight: FontWeight.w800)),
                     ),
                   ),
                 ),
@@ -216,38 +204,50 @@ class _CartScreenState extends State<CartScreen> {
         ),
       );
 
+  /// سطر بالوصل: الكمية (يمين) · الاسم والملاحظة · السعر (يسار)
   Widget _line(CartLine l, Merchant m) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          WImage(l.product.imageUrl, width: 56, height: 56, radius: 14, fallbackIcon: categoryIcon(m.categoryId)),
-          const SizedBox(width: 12),
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          Container(
+            height: 36,
+            decoration: BoxDecoration(color: const Color(0xFFF6F0E4), borderRadius: BorderRadius.circular(12)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              _qtyBtn(Icons.add_rounded, 'زيد', () => app.add(m, l.product), _plum),
+              SizedBox(width: 18, child: Text('${l.qty}', textAlign: TextAlign.center, style: WText.number.copyWith(fontSize: 15, color: _ink))),
+              _qtyBtn(l.qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, 'نقّص', () => app.remove(l.product), const Color(0xFF6E6178)),
+            ]),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.product.name, style: WText.bodyStrong.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 2),
-              Text(iqd(l.total), style: WText.price.copyWith(fontSize: 14, color: WColors.link, fontWeight: FontWeight.w800)),
+              Text(l.product.name, style: WText.bodyStrong.copyWith(color: _ink, fontWeight: FontWeight.w700, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
               InkWell(
                 onTap: () async {
                   final n = await promptText(context, title: 'ملاحظة على ${l.product.name}', initial: l.note, hint: 'مثلاً: حار، بدون مخللات');
                   if (n != null) app.setLineNote(l.product, n);
                 },
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(l.note.isEmpty ? '+ ملاحظة' : '✎ ${l.note}', style: WText.caption.copyWith(color: WColors.inkMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
+                child: Text(l.note.isEmpty ? '+ ملاحظة' : l.note, style: WText.caption.copyWith(color: const Color(0xFF6E6178)), maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
             ]),
           ),
           const SizedBox(width: 8),
-          QtyStepper(qty: l.qty, onAdd: () => app.add(m, l.product), onRemove: () => app.remove(l.product)),
+          Text(iqd(l.total).replaceAll(' د.ع', ''), textDirection: TextDirection.ltr, style: WText.bodyStrong.copyWith(color: _ink, fontWeight: FontWeight.w700, fontSize: 15)),
         ]),
       );
 
-  Widget _sum(String k, String v, {bool strong = false, Color? color}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+  Widget _qtyBtn(IconData i, String label, VoidCallback f, Color c) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: f,
+        child: InkResponse(onTap: f, radius: 18, child: SizedBox(width: 32, height: 36, child: Icon(i, size: 17, color: c))),
+      );
+
+  Widget _sum(String k, String v, {Color? color, bool bold = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          Expanded(child: Text(k, style: strong ? WText.bodyStrong.copyWith(fontWeight: FontWeight.w800) : WText.body.copyWith(color: color ?? WColors.inkMuted))),
-          Text(v, style: strong ? WText.price.copyWith(fontSize: 18, fontWeight: FontWeight.w800) : WText.bodyStrong.copyWith(color: color)),
+          Expanded(child: Text(k, style: WText.body.copyWith(fontSize: 14, color: color ?? const Color(0xFF6E6178), fontWeight: bold ? FontWeight.w700 : null))),
+          Text(v, textDirection: TextDirection.ltr, style: WText.body.copyWith(fontSize: 14, color: color ?? const Color(0xFF6E6178), fontWeight: bold ? FontWeight.w700 : null)),
         ]),
       );
 }

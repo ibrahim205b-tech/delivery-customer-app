@@ -35,6 +35,8 @@ class WPalette {
     required this.limeSoftDark,
     required this.blueSoft,
     required this.blueSoftDark,
+    this.bodyFont = kWaselFont,
+    this.displayFont = kWaselFont,
     this.coral = const Color(0xFFFF6A4D),
     this.mint = const Color(0xFF14B88F),
   });
@@ -43,6 +45,9 @@ class WPalette {
   final Color paper, paperDark, surfaceDark, surfaceAlt, surfaceAltDark, line, lineDark;
   final Color inkMuted, inkMutedDark, inkFaint, inkFaintDark, limeSoft, limeSoftDark, blueSoft, blueSoftDark;
   final Color coral, mint;
+
+  /// خط النص وخط العناوين/الأرقام لهاي الهوية
+  final String bodyFont, displayFont;
 
   /// هوية واصل الأصلية (حبر + ليموني + أزرق) — تطبيقا التاجر/السائق والإدارة
   static const classic = WPalette(
@@ -105,6 +110,41 @@ class WPalette {
     blueSoftDark: Color(0xFF16245A),
     coral: Color(0xFFE8432E),
     mint: Color(0xFF1F9A73),
+  );
+
+  /// «وصل»: باذنجاني غامق + ليموني على ورق كريمي، وفكرة الوصل (الفاتورة) بالحواف المسننة والخطوط المتقطعة.
+  /// الليموني سطح الفعل الرئيسي ونصه دائماً حبر، والباذنجاني للأسعار والروابط والأسطح المميِّزة.
+  static const wasl = WPalette(
+    name: 'wasl',
+    ink: Color(0xFF241631),
+    lime: Color(0xFFC8E64A),
+    blue: Color(0xFF4A2A6B),
+    graphite: Color(0xFF4A3D57),
+    inkSurface: Color(0xFF2F1E40),
+    limeDeep: Color(0xFF4C6A00),
+    night: Color(0xFF4A2A6B),
+    nightDark: Color(0xFF2F1E40),
+    fgDark: Color(0xFFF3EEF7),
+    linkDark: Color(0xFFC9B2E6),
+    paper: Color(0xFFFBF6EC),
+    paperDark: Color(0xFF17101F),
+    surfaceDark: Color(0xFF211830),
+    surfaceAlt: Color(0xFFF6F0E4),
+    surfaceAltDark: Color(0xFF2A2038),
+    line: Color(0xFFE9E0D2),
+    lineDark: Color(0xFF3A2E48),
+    inkMuted: Color(0xFF6E6178),
+    inkMutedDark: Color(0xFFB7ABC2),
+    inkFaint: Color(0xFF9A8FA3),
+    inkFaintDark: Color(0xFF7D718A),
+    limeSoft: Color(0xFFEEF6CC),
+    limeSoftDark: Color(0xFF2E3A10),
+    blueSoft: Color(0xFFEDE5F5),
+    blueSoftDark: Color(0xFF33244A),
+    coral: Color(0xFFE4572E),
+    mint: Color(0xFF2E8B57),
+    bodyFont: 'packages/wasel_core/Tajawal',
+    displayFont: 'packages/wasel_core/BalooBhaijaan2',
   );
 
   /// هوية تطبيق الزبون (الإصدار 6): برتقالي واصل الغامق + أصفر مشمس، على أبيض دافئ.
@@ -222,12 +262,12 @@ abstract final class WDurations {
 }
 
 const kWaselFont = 'packages/wasel_core/Alexandria';
-const kWaselFallback = ['packages/wasel_core/NotoSansArabic'];
+const kWaselFallback = [kWaselFont, 'packages/wasel_core/NotoSansArabic'];
 
 /// نظام الخطوط (Alexandria). الأوزان: 400 للنص، 500 للعناوين الصغيرة، 600 للتأكيد، 700 للعناوين والأسعار.
 abstract final class WText {
   static TextStyle get _base => TextStyle(
-        fontFamily: kWaselFont,
+        fontFamily: WColors.palette.bodyFont,
         fontFamilyFallback: kWaselFallback,
         color: WColors.fg,
         height: 1.5,
@@ -235,11 +275,14 @@ abstract final class WText {
       );
 
   /// Display — العناوين الكبيرة جداً (الترحيب، الأرقام الرئيسية)
-  static TextStyle get display => _base.copyWith(fontSize: 32, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: -0.4);
+  /// خط العناوين والأرقام حسب الهوية (بـ«وصل» يصير Baloo وبباقي الهويات نفس خط النص)
+  static TextStyle get _disp => _base.copyWith(fontFamily: WColors.palette.displayFont);
+
+  static TextStyle get display => _disp.copyWith(fontSize: 32, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: -0.4);
 
   /// Heading — عناوين الصفحات والأقسام
-  static TextStyle get h1 => _base.copyWith(fontSize: 24, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.2);
-  static TextStyle get h2 => _base.copyWith(fontSize: 19, fontWeight: FontWeight.w600, height: 1.35);
+  static TextStyle get h1 => _disp.copyWith(fontSize: 24, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.2);
+  static TextStyle get h2 => _disp.copyWith(fontSize: 19, fontWeight: FontWeight.w600, height: 1.35);
 
   /// Title — أسماء المحلات والمنتجات
   static TextStyle get h3 => _base.copyWith(fontSize: 16, fontWeight: FontWeight.w600, height: 1.4);
@@ -257,8 +300,8 @@ abstract final class WText {
   static TextStyle get label => _base.copyWith(fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.2);
 
   /// Price — الأسعار والأرقام (أرقام متساوية العرض حتى ما تتراقص عند التحديث)
-  static TextStyle get price => _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]);
-  static TextStyle get number => _base.copyWith(fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]);
+  static TextStyle get price => _disp.copyWith(fontSize: 15, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]);
+  static TextStyle get number => _disp.copyWith(fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]);
 
   /// Overline — عناوين صغيرة فوق الأقسام
   static TextStyle get overline => _base.copyWith(fontSize: 11.5, fontWeight: FontWeight.w600, color: WColors.inkMuted, letterSpacing: 0.4);

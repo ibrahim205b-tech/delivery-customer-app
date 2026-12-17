@@ -55,7 +55,7 @@ ThemeData buildWaselTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    fontFamily: kWaselFont,
+    fontFamily: WColors.palette.bodyFont,
     fontFamilyFallback: kWaselFallback,
     textTheme: textTheme,
     primaryTextTheme: textTheme,

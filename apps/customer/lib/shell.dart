@@ -6,6 +6,7 @@ import 'package:wasel_core/wasel_core.dart';
 
 import 'main.dart';
 import 'screens/account.dart';
+import 'screens/cart.dart';
 import 'screens/favorites.dart';
 import 'screens/home.dart';
 import 'screens/orders.dart';
@@ -57,11 +58,11 @@ class _CustomerShellState extends State<CustomerShell> {
           const FavoritesScreen(),
           const AccountScreen(),
         ]),
-        // تصميم «كاشي»: شريط عائم كحلي، والتبويب المختار حبّة بيضاء فيها الأيقونة والاسم.
-        // المحفظة صارت من «حسابي».
+        // تصميم «وصل»: شريط أبيض، وبالنص دائرة ليمونية للسلة بيها العدد.
         bottomNavigationBar: _WaselNav(
           index: _tab,
           onSelect: (i) => setState(() => _tab = i),
+          onCart: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen())),
           items: const [
             (Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
             (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'طلباتي'),
@@ -72,68 +73,109 @@ class _CustomerShellState extends State<CustomerShell> {
       );
 }
 
-/// شريط التنقل العائم: حبّة كحلية مدوّرة، المختار يتمدد ويظهر اسمه.
+/// شريط التنقل: أربع تبويبات بأيقونة واسم، وبالنص زر السلة مرفوع.
 class _WaselNav extends StatelessWidget {
-  const _WaselNav({required this.index, required this.onSelect, required this.items});
+  const _WaselNav({required this.index, required this.onSelect, required this.onCart, required this.items});
   final int index;
   final ValueChanged<int> onSelect;
+  final VoidCallback onCart;
   final List<(IconData, IconData, String)> items;
 
-  static const _bar = Color(0xFF0E1838);
-  static const _idle = Color(0xFFA9B3D3);
+  Widget _tab(int i) {
+    final sel = i == index;
+    return Expanded(
+      child: Semantics(
+        selected: sel,
+        button: true,
+        label: items[i].$3,
+        excludeSemantics: true,
+        onTap: () => onSelect(i),
+        child: InkResponse(
+          onTap: () {
+            if (!sel) HapticFeedback.selectionClick();
+            onSelect(i);
+          },
+          radius: 32,
+          child: SizedBox(
+            height: 60,
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(sel ? items[i].$2 : items[i].$1, size: 24, color: sel ? WColors.link : WColors.inkMuted),
+              const SizedBox(height: 3),
+              Text(items[i].$3,
+                  maxLines: 1,
+                  style: WText.label.copyWith(fontSize: 11.5, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? WColors.link : WColors.inkMuted)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: WColors.paper,
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(color: WColors.surface, border: Border(top: BorderSide(color: WColors.line, width: 1.5))),
         child: SafeArea(
           top: false,
-          minimum: const EdgeInsets.only(bottom: 12),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-            child: Container(
-              height: 64,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                color: _bar,
-                borderRadius: BorderRadius.circular(32),
-                boxShadow: const [BoxShadow(color: Color(0x290E1838), blurRadius: 18, offset: Offset(0, 6))],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Semantics(
-                      selected: i == index,
-                      button: true,
-                      label: items[i].$3,
-                      excludeSemantics: true,
-                      onTap: () => onSelect(i),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          if (i != index) HapticFeedback.selectionClick();
-                          onSelect(i);
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          height: 44,
-                          constraints: const BoxConstraints(minWidth: 44),
-                          padding: EdgeInsets.symmetric(horizontal: i == index ? 16 : 10),
-                          decoration: BoxDecoration(color: i == index ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(22)),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(i == index ? items[i].$2 : items[i].$1, size: i == index ? 20 : 23, color: i == index ? _bar : _idle),
-                            if (i == index) ...[
-                              const SizedBox(width: 6),
-                              Text(items[i].$3, maxLines: 1, style: WText.label.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: _bar)),
-                            ],
+          child: SizedBox(
+            height: 64,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _tab(0),
+              _tab(1),
+              // زر السلة: دائرة ليمونية مرفوعة فوق الشريط
+              SizedBox(
+                width: 76,
+                child: OverflowBox(
+                  maxHeight: 100,
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: ListenableBuilder(
+                      listenable: app,
+                      builder: (context, _) => Semantics(
+                        button: true,
+                        label: app.cartCount == 0 ? 'السلة' : 'السلة، ${app.cartCount}',
+                        excludeSemantics: true,
+                        onTap: onCart,
+                        child: GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            onCart();
+                          },
+                          child: Stack(clipBehavior: Clip.none, children: [
+                            Container(
+                              width: 66,
+                              height: 66,
+                              decoration: BoxDecoration(
+                                color: WColors.lime,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: WColors.paper, width: 5),
+                                boxShadow: const [BoxShadow(color: Color(0x33241631), blurRadius: 14, offset: Offset(0, 6))],
+                              ),
+                              child: Icon(Icons.shopping_bag_outlined, color: WColors.ink, size: 26),
+                            ),
+                            if (app.cartCount > 0)
+                              PositionedDirectional(
+                                top: 0,
+                                end: 0,
+                                child: Container(
+                                  constraints: const BoxConstraints(minWidth: 22),
+                                  height: 22,
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(color: WColors.ink, borderRadius: BorderRadius.circular(11), border: Border.all(color: WColors.paper, width: 2)),
+                                  child: Text('${app.cartCount}', style: WText.label.copyWith(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11)),
+                                ),
+                              ),
                           ]),
                         ),
                       ),
                     ),
-                ],
+                  ),
+                ),
               ),
-            ),
+              _tab(2),
+              _tab(3),
+            ]),
           ),
         ),
       );

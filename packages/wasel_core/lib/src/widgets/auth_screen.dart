@@ -5,6 +5,7 @@ import '../services/auth.dart';
 import '../theme/tokens.dart';
 import 'basics.dart';
 import 'otp_screen.dart';
+import 'receipt.dart';
 
 /// شاشة الدخول/التسجيل برقم الهاتف وكلمة المرور (مشتركة بين التطبيقات).
 /// كل عملية (دخول، حساب جديد، نسيت كلمة المرور) تنتهي برمز تحقق على الواتساب.
@@ -95,22 +96,28 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
                           const Spacer(),
                           if (widget.badge != null) StatusPill(widget.badge!, tone: PillTone.accent),
                         ]),
-                        const SizedBox(height: 48),
-                        // خط المسار: لمسة من العلامة بدل صورة زخرفية
-                        SizedBox(
-                          height: 46,
-                          width: double.infinity,
-                          child: CustomPaint(painter: WColors.palette.name == 'kashi' ? _KashiFriezePainter() : _RouteLinePainter()),
-                        ),
-                        const SizedBox(height: 22),
+                        SizedBox(height: isWasl ? 28 : 48),
+                        if (isWasl) ...[
+                          const Center(child: _WaslReceipt()),
+                          const SizedBox(height: 30),
+                        ] else ...[
+                          // خط المسار: لمسة من العلامة بدل صورة زخرفية
+                          SizedBox(
+                            height: 46,
+                            width: double.infinity,
+                            child: CustomPaint(painter: WColors.palette.name == 'kashi' ? _KashiFriezePainter() : _RouteLinePainter()),
+                          ),
+                          const SizedBox(height: 22),
+                        ],
                         Text(widget.headline, style: WText.display.copyWith(color: WColors.white)),
                         const SizedBox(height: 10),
-                        Text(widget.subline, style: WText.body.copyWith(color: WColors.inkFaint)),
+                        Text(widget.subline, style: WText.body.copyWith(color: isWasl ? const Color(0xD9FFFFFF) : WColors.inkFaint)),
                       ]),
                     ),
+                    if (isWasl) WZigzag(color: WColors.paper, height: 12),
                     Container(
                       width: double.infinity,
-                      decoration: BoxDecoration(color: WColors.paper, borderRadius: BorderRadius.vertical(top: Radius.circular(WRadius.xl))),
+                      decoration: BoxDecoration(color: WColors.paper, borderRadius: isWasl ? null : BorderRadius.vertical(top: Radius.circular(WRadius.xl))),
                       padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + MediaQuery.paddingOf(context).bottom),
                       child: Form(
                         key: _form,
@@ -223,6 +230,58 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
 }
 
 enum _Mode { login, signup, reset }
+
+/// وصل مايل بأعلى شاشة الدخول (هوية «وصل»): طلب صغير بطريقه إلك.
+class _WaslReceipt extends StatelessWidget {
+  const _WaslReceipt();
+
+  Widget _row(String a, String b, {bool strong = true}) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(children: [
+          Expanded(child: Text(a, style: (strong ? WText.bodyStrong : WText.small).copyWith(color: strong ? WColors.ink : WColors.inkMuted, fontWeight: strong ? FontWeight.w700 : null))),
+          Text(b, textDirection: TextDirection.ltr, style: (strong ? WText.bodyStrong : WText.small).copyWith(color: strong ? WColors.ink : WColors.inkMuted, fontWeight: strong ? FontWeight.w700 : null)),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Transform.rotate(
+          angle: -0.07,
+          child: SizedBox(
+            width: 240,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x59140820), blurRadius: 40, offset: Offset(0, 18))]),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+                  decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      Expanded(child: Text('وصل طلب', style: WText.caption.copyWith(color: const Color(0xFF6E6178)))),
+                      Text('#4821', textDirection: TextDirection.ltr, style: WText.caption.copyWith(color: const Color(0xFF6E6178))),
+                    ]),
+                    const Padding(padding: EdgeInsets.symmetric(vertical: 9), child: WDashedLine(color: Color(0xFFE3D8C8))),
+                    _row('كباب عراقي ×2', '16,000'),
+                    _row('شوربة عدس', '3,000'),
+                    _row('التوصيل', '1,500', strong: false),
+                    const Padding(padding: EdgeInsets.only(top: 3, bottom: 9), child: WDashedLine(color: Color(0xFFE3D8C8))),
+                    Row(children: [
+                      Expanded(child: Text('بالطريق إلك', style: WText.h2.copyWith(color: WColors.ink, fontSize: 18, fontWeight: FontWeight.w800, height: 1.2))),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: WColors.lime, borderRadius: BorderRadius.circular(99)),
+                        child: Text('12 دقيقة', style: WText.label.copyWith(color: WColors.ink, fontWeight: FontWeight.w700)),
+                      ),
+                    ]),
+                  ]),
+                ),
+                const WZigzag(color: Colors.white, height: 9, tooth: 12, up: false),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
 
 /// شريط شيفرونات (تطبيق الزبون): ">" شعار واصل مكرّر بعرض الشاشة.
 /// الأول (جهة البداية) فيروزي وعريض، والباقي أبيض يخفت تدريجياً — حركة «بالطريق إليك».

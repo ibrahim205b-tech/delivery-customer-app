@@ -16,29 +16,33 @@ class AccountScreen extends StatelessWidget {
           builder: (context, _) {
             final p = auth.profile;
             return ListView(padding: EdgeInsets.zero, children: [
+              // رأس «وصل»: باذنجاني بحافة مسنّنة مثل الوصل
               Container(
                 color: WColors.night,
-                padding: EdgeInsets.fromLTRB(WSpace.page, MediaQuery.paddingOf(context).top + 24, WSpace.page, 28),
+                padding: EdgeInsets.fromLTRB(WSpace.page, MediaQuery.paddingOf(context).top + 24, WSpace.page, 30),
                 child: Row(children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundColor: WColors.blue,
-                    child: Text((p?.fullName ?? '؟').characters.firstOrNull ?? '؟', style: WText.h1.copyWith(color: WColors.white)),
+                  Container(
+                    width: 62,
+                    height: 62,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: WColors.lime, shape: BoxShape.circle),
+                    child: Text((p?.fullName ?? '؟').characters.firstOrNull ?? '؟', style: WText.display.copyWith(fontSize: 26, color: WColors.ink, height: 1.1)),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(p?.fullName ?? '', style: WText.h2.copyWith(color: WColors.white)),
-                      Text(p?.phone ?? '', style: WText.body.copyWith(color: WColors.lime), textDirection: TextDirection.ltr),
+                      Text(p?.fullName ?? '', style: WText.display.copyWith(fontSize: 24, fontWeight: FontWeight.w800, color: WColors.white, height: 1.25), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(p?.phone ?? '', style: WText.body.copyWith(color: Colors.white70), textDirection: TextDirection.ltr),
                     ]),
                   ),
-                  WIconButton(Icons.edit_outlined, background: WColors.graphite, color: WColors.white, tooltip: 'تعديل الاسم', onPressed: () async {
+                  WIconButton(Icons.edit_outlined, background: Colors.white.withValues(alpha: 0.14), color: WColors.white, tooltip: 'تعديل الاسم', onPressed: () async {
                     final n = await promptText(context, title: 'الاسم', initial: p?.fullName);
                     if (n != null && context.mounted) await runAction(context, () => auth.updateName(n), success: 'تم الحفظ');
                   }),
                 ]),
               ),
-              const SizedBox(height: 12),
+              Transform.translate(offset: const Offset(0, -11), child: WZigzag(color: WColors.paper, height: 12)),
+              const SizedBox(height: 2),
               _group([const SupportTile(app: SupportApp.customer)]),
               _group([
                 _tile(context, Icons.location_on_outlined, 'عناويني', '${app.addresses.length} عنوان محفوظ', () {
@@ -81,15 +85,27 @@ class AccountScreen extends StatelessWidget {
 
   Widget _group(List<Widget> children) => Padding(
         padding: const EdgeInsets.fromLTRB(WSpace.page, 8, WSpace.page, 8),
-        child: WCard(padding: EdgeInsets.zero, child: Column(children: [
-          for (var i = 0; i < children.length; i++) ...[children[i], if (i < children.length - 1) const Divider(indent: 60)],
-        ])),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: WColors.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: WColors.line, width: 1.5)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(children: [
+              for (var i = 0; i < children.length; i++) ...[children[i], if (i < children.length - 1) Divider(indent: 64, height: 1, color: WColors.line)],
+            ]),
+          ),
+        ),
       );
 
   Widget _tile(BuildContext context, IconData icon, String title, String? sub, VoidCallback onTap, {bool danger = false}) => ListTile(
         onTap: onTap,
-        leading: Icon(icon, color: danger ? WColors.danger : WColors.fg),
-        title: Text(title, style: WText.bodyStrong.copyWith(color: danger ? WColors.danger : WColors.fg)),
+        leading: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(color: danger ? WColors.dangerSoft : WColors.surfaceAlt, borderRadius: BorderRadius.circular(12)),
+          child: Icon(icon, size: 20, color: danger ? WColors.danger : WColors.link),
+        ),
+        title: Text(title, style: WText.bodyStrong.copyWith(color: danger ? WColors.danger : WColors.fg, fontWeight: FontWeight.w700)),
         subtitle: sub == null ? null : Text(sub),
         trailing: danger ? null : const Icon(Icons.chevron_left_rounded),
       );

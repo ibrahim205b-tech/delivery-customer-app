@@ -122,7 +122,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           left: 16,
           right: 16,
           child: Row(children: [
-            WIconButton(Icons.arrow_forward_rounded, tooltip: 'رجوع', onPressed: () => Navigator.pop(context), bordered: true),
+            WIconButton(Icons.arrow_back_rounded, tooltip: 'رجوع', onPressed: () => Navigator.pop(context), bordered: true),
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -168,29 +168,31 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     );
   }
 
+  /// رأس الورقة بتصميم «وصل»: وقت الوصول بخط كبير، الحالة بحبّة ليمونية، وأربع شرائط للمراحل.
   Widget _statusBlock(Order o) {
     final cancelled = o.status == OrderStatus.cancelled;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(WSpace.page, 14, WSpace.page, 14),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: cancelled ? WColors.dangerSoft : WColors.night, borderRadius: WRadius.all(WRadius.lg)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const steps = ['انرسل', 'يتحضّر', 'بالطريق', 'وصل'];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(WSpace.page, 16, WSpace.page, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
-            child: AnimatedSwitcher(
-              duration: WDurations.slow,
-              transitionBuilder: (c, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0, 0.25), end: Offset.zero).animate(a), child: c)),
-              child: Text(o.status.label, key: ValueKey(o.status), style: WText.h1.copyWith(color: cancelled ? WColors.danger : WColors.white)),
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (_eta != null && !cancelled) ...[
+                Text(_route!.isEstimate ? 'يوصلك تقريباً خلال' : 'يوصلك خلال', style: WText.small),
+                Text(_eta!, style: WText.display.copyWith(fontSize: 34, fontWeight: FontWeight.w800, height: 1.15)),
+              ] else
+                AnimatedSwitcher(
+                  duration: WDurations.slow,
+                  child: Text(o.status.label, key: ValueKey(o.status), style: WText.display.copyWith(fontSize: 28, fontWeight: FontWeight.w800, color: cancelled ? WColors.danger : WColors.fg, height: 1.2)),
+                ),
+            ]),
           ),
-          if (_eta != null)
+          if (!cancelled)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(color: WColors.lime, borderRadius: WRadius.all(10)),
-              child: Column(children: [
-                Text(_eta!, style: WText.number.copyWith(fontSize: 18, color: WColors.ink, height: 1.1)),
-                Text(_route!.isEstimate ? 'تقريباً' : 'للوصول', style: WText.caption.copyWith(fontSize: 10, color: WColors.fg)),
-              ]),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(color: o.status.isActive ? WColors.lime : WColors.ink, borderRadius: BorderRadius.circular(99)),
+              child: Text(o.status.label, style: WText.label.copyWith(fontSize: 14, fontWeight: FontWeight.w700, color: o.status.isActive ? WColors.ink : WColors.white)),
             ),
         ]),
         if (o.driverLat != null && o.status.isActive)
@@ -201,12 +203,34 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         if (widget.justPlaced && o.status == OrderStatus.placed)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('وصل طلبك للمحل، راح نبلغك أول ما يوافق.', style: WText.small.copyWith(color: WColors.inkFaint)),
+            child: Text('وصل طلبك للمطعم، راح نبلغك أول ما يوافق.', style: WText.small),
           ),
         if (cancelled && (o.cancelReason ?? '').isNotEmpty) Text('السبب: ${o.cancelReason}', style: WText.small.copyWith(color: WColors.danger)),
         if (!cancelled) ...[
           const SizedBox(height: 16),
-          StepProgress(steps: const ['أُرسل', 'يتجهّز', 'بالطريق', 'وصل'], current: _group, onDark: true),
+          Semantics(
+            label: 'المرحلة ${_group + 1} من ${steps.length}: ${steps[_group.clamp(0, steps.length - 1)]}',
+            excludeSemantics: true,
+            child: Row(children: [
+              for (var i = 0; i < steps.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    AnimatedContainer(
+                      duration: WDurations.slow,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i < _group || (i == _group && o.status == OrderStatus.delivered) ? WColors.link : (i == _group ? WColors.lime : WColors.line),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(steps[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: WText.caption.copyWith(fontWeight: i <= _group ? FontWeight.w700 : FontWeight.w400, color: i <= _group ? WColors.fg : WColors.inkMuted)),
+                  ]),
+                ),
+              ],
+            ]),
+          ),
         ],
       ]),
     );
@@ -255,7 +279,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
             Expanded(child: Text(o.merchantName ?? '', style: WText.h3)),
             Text(dateTimeAr(o.createdAt), style: WText.caption),
           ]),
-          const Divider(height: 24),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: WDashedLine()),
           for (final it in o.items)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -271,11 +295,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
               ]),
             ),
           if (o.customerNote.isNotEmpty) ...[const SizedBox(height: 6), InfoRow(icon: Icons.sticky_note_2_outlined, text: o.customerNote)],
-          const Divider(height: 24),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: WDashedLine()),
           InfoRow(icon: Icons.location_on_outlined, text: o.addressText),
           const SizedBox(height: 6),
           const InfoRow(icon: Icons.payments_outlined, text: 'نقداً عند الاستلام'),
-          const Divider(height: 24),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: WDashedLine()),
           Row(children: [Expanded(child: Text('التوصيل', style: WText.small)), Text(iqd(o.deliveryFee), style: WText.small)]),
           const SizedBox(height: 4),
           Row(children: [Expanded(child: Text('المبلغ النهائي', style: WText.h3)), Text(iqd(o.total), style: WText.price.copyWith(fontSize: 18))]),
