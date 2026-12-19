@@ -97,10 +97,25 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
                           if (widget.badge != null) StatusPill(widget.badge!, tone: PillTone.accent),
                         ]),
                         SizedBox(height: isWasl ? 28 : 48),
-                        if (isWasl) ...[
-                          const Center(child: _WaslReceipt()),
-                          const SizedBox(height: 30),
-                        ] else ...[
+                        if (isWasl)
+                          // الوصل يصغر حسب طول الشاشة وحجم الخط، ويختفي لما ينفتح الكيبورد،
+                          // حتى يبقى زر الدخول ظاهر بدون ما نحتاج نسحب الصفحة.
+                          Builder(builder: (context) {
+                            final rest = 640 * MediaQuery.textScalerOf(context).scale(1);
+                            final h = (c.maxHeight - rest).clamp(0.0, 220.0);
+                            final show = h >= 110 && MediaQuery.viewInsetsOf(context).bottom == 0;
+                            return AnimatedSize(
+                              duration: WDurations.base,
+                              curve: WDurations.curve,
+                              child: show
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(bottom: 26),
+                                      child: Center(child: SizedBox(height: h, child: const FittedBox(fit: BoxFit.scaleDown, child: _WaslReceipt()))),
+                                    )
+                                  : const SizedBox(width: double.infinity, height: 8),
+                            );
+                          })
+                        else ...[
                           // خط المسار: لمسة من العلامة بدل صورة زخرفية
                           SizedBox(
                             height: 46,
@@ -114,115 +129,117 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
                         Text(widget.subline, style: WText.body.copyWith(color: isWasl ? const Color(0xD9FFFFFF) : WColors.inkFaint)),
                       ]),
                     ),
-                    if (isWasl) WZigzag(color: WColors.paper, height: 12),
-                    Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(color: WColors.paper, borderRadius: isWasl ? null : BorderRadius.vertical(top: Radius.circular(WRadius.xl))),
-                      padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + MediaQuery.paddingOf(context).bottom),
-                      child: Form(
-                        key: _form,
-                        // بدون AutofillGroup ولا تلميح رقم الهاتف: على بعض أجهزة شاومي/أندرويد كانت
-                        // خدمة الملء التلقائي تسكّر الكيبورد أول ما تنفتح بحقل الرقم.
-                        child: FocusTraversalGroup(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            AnimatedSwitcher(
-                              duration: WDurations.base,
-                              child: Text(switch (_mode) { _Mode.signup => 'حساب جديد', _Mode.reset => 'نسيت كلمة المرور', _Mode.login => 'أهلاً بيك' },
-                                  key: ValueKey(_mode), style: WText.h1),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              switch (_mode) {
-                                _Mode.signup => 'رقمك هو اسم المستخدم، ونرسل لك رمز تحقق على الواتساب',
-                                _Mode.reset => 'اكتب رقمك وكلمة مرور جديدة، ونرسل لك رمز تحقق على الواتساب',
-                                _Mode.login => 'سجّل دخولك برقم هاتفك',
-                              },
-                              style: WText.small,
-                            ),
-                            const SizedBox(height: 20),
-                            AnimatedSize(
-                              duration: WDurations.base,
-                              curve: WDurations.curve,
-                              child: _signUp
-                                  ? Padding(
-                                      padding: const EdgeInsets.only(bottom: 12),
-                                      child: TextFormField(
-                                        controller: _name,
-                                        textInputAction: TextInputAction.next,
-                                        autofillHints: const [AutofillHints.name],
-                                        decoration: const InputDecoration(labelText: 'الاسم الكامل', prefixIcon: Icon(Icons.person_outline_rounded)),
-                                        validator: (v) => (v ?? '').trim().length < 3 ? 'اكتب اسمك' : null,
-                                      ),
-                                    )
-                                  : const SizedBox(width: double.infinity),
-                            ),
-                            TextFormField(
-                              controller: _phone,
-                              keyboardType: TextInputType.phone,
-                              textDirection: TextDirection.ltr,
-                              textAlign: TextAlign.right,
-                              textInputAction: TextInputAction.next,
-                              autocorrect: false,
-                              enableSuggestions: false,
-                              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ٠-٩]'))],
-                              style: WText.number.copyWith(fontSize: 16, fontWeight: FontWeight.w500),
-                              decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '07XX XXX XXXX', prefixIcon: Icon(Icons.phone_iphone_rounded)),
-                              validator: (v) => normalizeIraqiPhone(v ?? '') == null ? 'رقم عراقي غير صحيح (مثال 07701234567)' : null,
-                            ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _pass,
-                              obscureText: !_showPass,
-                              textDirection: TextDirection.ltr,
-                              textAlign: TextAlign.right,
-                              autofillHints: [_mode == _Mode.login ? AutofillHints.password : AutofillHints.newPassword],
-                              onFieldSubmitted: (_) => _submit(),
-                              decoration: InputDecoration(
-                                labelText: _reset ? 'كلمة المرور الجديدة' : 'كلمة المرور',
-                                prefixIcon: const Icon(Icons.lock_outline_rounded),
-                                suffixIcon: IconButton(
-                                  tooltip: _showPass ? 'إخفاء' : 'إظهار',
-                                  icon: Icon(_showPass ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                                  onPressed: () => setState(() => _showPass = !_showPass),
-                                ),
+                    // الحافة المسننة والنموذج قطعة وحدة، حتى ما تنفصل الحافة لما تطول الشاشة
+                    Column(mainAxisSize: MainAxisSize.min, children: [
+                      if (isWasl) WZigzag(color: WColors.paper, height: 12),
+                      Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(color: WColors.paper, borderRadius: isWasl ? null : BorderRadius.vertical(top: Radius.circular(WRadius.xl))),
+                        padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + MediaQuery.paddingOf(context).bottom),
+                        child: Form(
+                          key: _form,
+                          // بدون AutofillGroup ولا تلميح رقم الهاتف: على بعض أجهزة شاومي/أندرويد كانت
+                          // خدمة الملء التلقائي تسكّر الكيبورد أول ما تنفتح بحقل الرقم.
+                          child: FocusTraversalGroup(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              AnimatedSwitcher(
+                                duration: WDurations.base,
+                                child: Text(switch (_mode) { _Mode.signup => 'حساب جديد', _Mode.reset => 'نسيت كلمة المرور', _Mode.login => 'أهلاً بيك' }, key: ValueKey(_mode), style: WText.h1),
                               ),
-                              validator: (v) => (v ?? '').length < 6
-                                  ? '6 أحرف على الأقل'
-                                  : (v ?? '').length > 72
-                                      ? '72 حرفاً كحد أقصى'
-                                      : null,
-                            ),
-                            if (_mode == _Mode.login)
-                              Align(
-                                alignment: AlignmentDirectional.centerEnd,
-                                child: TextButton(
-                                  onPressed: _busy ? null : () => _setMode(_Mode.reset),
-                                  child: Text('نسيت كلمة المرور؟', style: WText.label.copyWith(color: WColors.link)),
+                              const SizedBox(height: 4),
+                              Text(
+                                switch (_mode) {
+                                  _Mode.signup => 'رقمك هو اسم المستخدم، ونرسل لك رمز تحقق على الواتساب',
+                                  _Mode.reset => 'اكتب رقمك وكلمة مرور جديدة، ونرسل لك رمز تحقق على الواتساب',
+                                  _Mode.login => 'سجّل دخولك برقم هاتفك',
+                                },
+                                style: WText.small,
+                              ),
+                              const SizedBox(height: 20),
+                              AnimatedSize(
+                                duration: WDurations.base,
+                                curve: WDurations.curve,
+                                child: _signUp
+                                    ? Padding(
+                                        padding: const EdgeInsets.only(bottom: 12),
+                                        child: TextFormField(
+                                          controller: _name,
+                                          textInputAction: TextInputAction.next,
+                                          autofillHints: const [AutofillHints.name],
+                                          decoration: const InputDecoration(labelText: 'الاسم الكامل', prefixIcon: Icon(Icons.person_outline_rounded)),
+                                          validator: (v) => (v ?? '').trim().length < 3 ? 'اكتب اسمك' : null,
+                                        ),
+                                      )
+                                    : const SizedBox(width: double.infinity),
+                              ),
+                              TextFormField(
+                                controller: _phone,
+                                keyboardType: TextInputType.phone,
+                                textDirection: TextDirection.ltr,
+                                textAlign: TextAlign.right,
+                                textInputAction: TextInputAction.next,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ٠-٩]'))],
+                                style: WText.number.copyWith(fontSize: 16, fontWeight: FontWeight.w500),
+                                decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '07XX XXX XXXX', prefixIcon: Icon(Icons.phone_iphone_rounded)),
+                                validator: (v) => normalizeIraqiPhone(v ?? '') == null ? 'رقم عراقي غير صحيح (مثال 07701234567)' : null,
+                              ),
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _pass,
+                                obscureText: !_showPass,
+                                textDirection: TextDirection.ltr,
+                                textAlign: TextAlign.right,
+                                autofillHints: [_mode == _Mode.login ? AutofillHints.password : AutofillHints.newPassword],
+                                onFieldSubmitted: (_) => _submit(),
+                                decoration: InputDecoration(
+                                  labelText: _reset ? 'كلمة المرور الجديدة' : 'كلمة المرور',
+                                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                                  suffixIcon: IconButton(
+                                    tooltip: _showPass ? 'إخفاء' : 'إظهار',
+                                    icon: Icon(_showPass ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                                    onPressed: () => setState(() => _showPass = !_showPass),
+                                  ),
                                 ),
-                              )
-                            else
-                              const SizedBox(height: 22),
-                            WButton(
-                              switch (_mode) { _Mode.signup => 'إنشاء الحساب', _Mode.reset => 'إرسال الرمز', _Mode.login => 'دخول' },
-                              onPressed: _submit,
-                              loading: _busy,
-                              icon: Icons.arrow_back_rounded,
-                            ),
-                            if (_reset) ...[
-                              const SizedBox(height: 8),
-                              WButton('رجوع لتسجيل الدخول', kind: WButtonKind.ghost, onPressed: _busy ? null : () => _setMode(_Mode.login)),
-                            ] else if (widget.allowSignUp) ...[
-                              const SizedBox(height: 8),
+                                validator: (v) => (v ?? '').length < 6
+                                    ? '6 أحرف على الأقل'
+                                    : (v ?? '').length > 72
+                                        ? '72 حرفاً كحد أقصى'
+                                        : null,
+                              ),
+                              if (_mode == _Mode.login)
+                                Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: TextButton(
+                                    onPressed: _busy ? null : () => _setMode(_Mode.reset),
+                                    child: Text('نسيت كلمة المرور؟', style: WText.label.copyWith(color: WColors.link)),
+                                  ),
+                                )
+                              else
+                                const SizedBox(height: 22),
                               WButton(
-                                _signUp ? 'عندي حساب، سجّل دخول' : 'ما عندي حساب، سجّل هسه',
-                                kind: WButtonKind.ghost,
-                                onPressed: _busy ? null : () => _setMode(_signUp ? _Mode.login : _Mode.signup),
+                                switch (_mode) { _Mode.signup => 'إنشاء الحساب', _Mode.reset => 'إرسال الرمز', _Mode.login => 'دخول' },
+                                onPressed: _submit,
+                                loading: _busy,
+                                icon: Icons.arrow_back_rounded,
                               ),
-                            ],
-                          ]),
+                              if (_reset) ...[
+                                const SizedBox(height: 8),
+                                WButton('رجوع لتسجيل الدخول', kind: WButtonKind.ghost, onPressed: _busy ? null : () => _setMode(_Mode.login)),
+                              ] else if (widget.allowSignUp) ...[
+                                const SizedBox(height: 8),
+                                WButton(
+                                  _signUp ? 'عندي حساب، سجّل دخول' : 'ما عندي حساب، سجّل هسه',
+                                  kind: WButtonKind.ghost,
+                                  onPressed: _busy ? null : () => _setMode(_signUp ? _Mode.login : _Mode.signup),
+                                ),
+                              ],
+                            ]),
+                          ),
                         ),
                       ),
-                    ),
+                    ]),
                   ]),
                 ),
               ),
@@ -242,7 +259,8 @@ class _WaslReceipt extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(children: [
           Expanded(child: Text(a, style: (strong ? WText.bodyStrong : WText.small).copyWith(color: strong ? WColors.ink : WColors.inkMuted, fontWeight: strong ? FontWeight.w700 : null))),
-          Text(b, textDirection: TextDirection.ltr, style: (strong ? WText.bodyStrong : WText.small).copyWith(color: strong ? WColors.ink : WColors.inkMuted, fontWeight: strong ? FontWeight.w700 : null)),
+          Text(b,
+              textDirection: TextDirection.ltr, style: (strong ? WText.bodyStrong : WText.small).copyWith(color: strong ? WColors.ink : WColors.inkMuted, fontWeight: strong ? FontWeight.w700 : null)),
         ]),
       );
 
@@ -308,7 +326,12 @@ class _KashiFriezePainter extends CustomPainter {
         ..strokeWidth = first ? 7 : 4.5
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
-      canvas.drawPath(Path()..moveTo(x, cy - ch / 2)..lineTo(x + cw, cy)..lineTo(x, cy + ch / 2), p);
+      canvas.drawPath(
+          Path()
+            ..moveTo(x, cy - ch / 2)
+            ..lineTo(x + cw, cy)
+            ..lineTo(x, cy + ch / 2),
+          p);
     }
   }
 
@@ -342,7 +365,14 @@ class _RouteLinePainter extends CustomPainter {
     canvas.drawPath(path, p);
     // النهاية: شيفرون العلامة (بعد العكس يصير ">")
     final y = h * 0.3, r = h * 0.32;
-    canvas.drawPath(Path()..moveTo(x - 6 + r, y - r)..lineTo(x - 6, y)..lineTo(x - 6 + r, y + r), p..strokeWidth = 6..strokeJoin = StrokeJoin.round);
+    canvas.drawPath(
+        Path()
+          ..moveTo(x - 6 + r, y - r)
+          ..lineTo(x - 6, y)
+          ..lineTo(x - 6 + r, y + r),
+        p
+          ..strokeWidth = 6
+          ..strokeJoin = StrokeJoin.round);
     canvas.drawCircle(Offset(w - 4, h * 0.3), 4, Paint()..color = WColors.lime);
     canvas.restore();
   }
