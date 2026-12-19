@@ -7,7 +7,7 @@ import 'package:wasel_core/wasel_core.dart';
 import 'main.dart';
 import 'screens/account.dart';
 import 'screens/cart.dart';
-import 'screens/favorites.dart';
+import 'screens/videos.dart';
 import 'screens/home.dart';
 import 'screens/orders.dart';
 
@@ -55,7 +55,7 @@ class _CustomerShellState extends State<CustomerShell> {
         body: IndexedStack(index: _tab, children: [
           HomeScreen(unread: _unread),
           const OrdersScreen(),
-          const FavoritesScreen(),
+          VideosScreen(visible: _tab == 2),
           const AccountScreen(),
         ]),
         // تصميم «وصل»: شريط أبيض، وبالنص دائرة ليمونية للسلة بيها العدد.
@@ -66,7 +66,7 @@ class _CustomerShellState extends State<CustomerShell> {
           items: const [
             (Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
             (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'طلباتي'),
-            (Icons.favorite_outline_rounded, Icons.favorite_rounded, 'المفضلة'),
+            (Icons.smart_display_outlined, Icons.smart_display_rounded, 'فيديوهات'),
             (Icons.person_outline_rounded, Icons.person_rounded, 'حسابي'),
           ],
         ),

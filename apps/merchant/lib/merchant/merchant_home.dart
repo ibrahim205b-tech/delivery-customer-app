@@ -12,6 +12,7 @@ import 'provider_requests_tab.dart';
 import 'products_tab.dart';
 import 'stats_tab.dart';
 import 'store_tab.dart';
+import 'videos_tab.dart';
 
 /// لوحة التاجر. إذا الحساب يملك أكثر من محل يختار بينها.
 class MerchantHome extends StatefulWidget {
@@ -116,6 +117,7 @@ class _MerchantHomeState extends State<MerchantHome> {
       else if (type == 'provider' || isProvider) ('الحجوزات', Icons.event_note_outlined, Icons.event_note_rounded, BookingsTab(merchant: m))
       else ('الطلبات', Icons.assignment_outlined, Icons.assignment_rounded, ProviderRequestsTab(merchant: m)),
       if (isStoreLike) ('المنتجات', Icons.inventory_2_outlined, Icons.inventory_2_rounded, ProductsTab(merchant: m)),
+      if (isStoreLike) ('فيديوهات', Icons.smart_display_outlined, Icons.smart_display_rounded, VideosTab(merchant: m)),
       if (isStoreLike) ('المبيعات', Icons.insights_outlined, Icons.insights_rounded, StatsTab(merchant: m)),
       ('المحل', Icons.storefront_outlined, Icons.storefront_rounded, StoreTab(merchant: m, onUpdated: _updated)),
     ];

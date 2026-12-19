@@ -16,6 +16,7 @@ import 'notifications.dart';
 import 'order_tracking.dart';
 import 'rides.dart';
 import 'search.dart';
+import 'videos.dart';
 
 /// يفتح القسم بالشاشة المناسبة لطبيعة الخدمة
 void openCategory(BuildContext context, MerchantCategory c) {
@@ -83,8 +84,10 @@ class _HomeScreenState extends State<HomeScreen> {
       catalogApi.offers(areaId: app.selectedAreaId).catchError((_) => <(Product, Merchant)>[]),
       customerApi.myOrders(limit: 3).catchError((_) => <Order>[]),
       catalogApi.merchants(categoryId: 'restaurants', areaId: app.selectedAreaId, limit: 8).catchError((_) => <Merchant>[]),
+      // الفيديوهات تحتاج ترحيل 0022؛ إذا ما مطبّق القسم ما يظهر
+      catalogApi.videoFeed(limit: 12).catchError((_) => <MerchantVideo>[]),
     ]);
-    return _HomeData(r[0] as List<Promotion>, r[1] as List<(Product, Merchant)>, r[2] as List<Order>, r[3] as List<Merchant>);
+    return _HomeData(r[0] as List<Promotion>, r[1] as List<(Product, Merchant)>, r[2] as List<Order>, r[3] as List<Merchant>, r[4] as List<MerchantVideo>);
   }
 
   Future<void> _refresh() async {
@@ -175,6 +178,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         _KBanner(offers: d?.offers ?? const [], promos: d?.promotions ?? const [], onRestaurants: _openRestaurants),
                         const SizedBox(height: 16),
                         _KFoodRow(onAll: _openRestaurants),
+                        if (d != null && d.videos.isNotEmpty) ...[
+                          const SizedBox(height: 22),
+                          _VideosRow(videos: d.videos),
+                        ],
                         if (!kRestaurantsOnly) ...[
                           const SizedBox(height: 16),
                           _Services(onRestaurants: _openRestaurants, onTaxi: _openTaxi),
@@ -197,7 +204,8 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _HomeData {
-  _HomeData(this.promotions, this.offers, this.recent, this.restaurants);
+  _HomeData(this.promotions, this.offers, this.recent, this.restaurants, this.videos);
+  final List<MerchantVideo> videos;
   final List<Promotion> promotions;
   final List<(Product, Merchant)> offers;
   final List<Order> recent;
@@ -560,6 +568,87 @@ class _KFoodRow extends StatelessWidget {
 }
 
 /// مطاعم قريبة منك: بطاقات أفقية بصورة، تقييم، وقت التوصيل
+/// فيديوهات المطاعم: بطاقات طولية، الضغطة تفتح المقلّب من نفس الفيديو
+class _VideosRow extends StatelessWidget {
+  const _VideosRow({required this.videos});
+  final List<MerchantVideo> videos;
+
+  void _open(BuildContext context, int i) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => VideosScreen(initial: videos, initialIndex: i)));
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(children: [
+            Expanded(child: Text('من مطابخهم', style: _d(20))),
+            Semantics(
+              button: true,
+              child: GestureDetector(
+                onTap: () => _open(context, 0),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text('قلّب', style: _t(14, w: FontWeight.w700, color: _R.red))),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 206,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            itemCount: videos.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final v = videos[i];
+              final m = v.merchant;
+              return Semantics(
+                button: true,
+                label: 'فيديو ${m?.name ?? ''} ${v.caption}',
+                excludeSemantics: true,
+                child: Pressable(
+                  onTap: () => _open(context, i),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: SizedBox(
+                      width: 128,
+                      child: Stack(fit: StackFit.expand, children: [
+                        WImage(m?.coverUrl ?? m?.logoUrl, radius: 0, fallbackIcon: Icons.restaurant_rounded),
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x22000000), Color(0xD9241631)]),
+                          ),
+                        ),
+                        Center(
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(color: _R.lime, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                            child: const Icon(Icons.play_arrow_rounded, color: _R.ink, size: 28),
+                          ),
+                        ),
+                        Positioned(
+                          left: 10,
+                          right: 10,
+                          bottom: 10,
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                            Text(m?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(13, color: Colors.white, height: 1.2)),
+                            if (v.caption.isNotEmpty)
+                              Text(v.caption, maxLines: 2, overflow: TextOverflow.ellipsis, style: _t(11.5, w: FontWeight.w500, color: Colors.white70, height: 1.3)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ]);
+}
+
 class _Nearby extends StatelessWidget {
   const _Nearby({required this.list, required this.onAll});
   final List<Merchant>? list;

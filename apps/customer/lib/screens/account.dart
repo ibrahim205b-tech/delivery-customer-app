@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:wasel_core/wasel_core.dart';
 
 import '../main.dart';
+import 'favorites.dart';
 import 'notifications.dart';
 import 'wallet.dart';
 
@@ -45,6 +46,9 @@ class AccountScreen extends StatelessWidget {
               const SizedBox(height: 2),
               _group([const SupportTile(app: SupportApp.customer)]),
               _group([
+                _tile(context, Icons.favorite_outline_rounded, 'المفضلة', 'محلاتك المفضلة', () {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesScreen()));
+                }),
                 _tile(context, Icons.location_on_outlined, 'عناويني', '${app.addresses.length} عنوان محفوظ', () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressesScreen()));
                 }),

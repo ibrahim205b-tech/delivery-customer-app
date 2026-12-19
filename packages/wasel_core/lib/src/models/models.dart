@@ -285,6 +285,47 @@ class Product {
   String? get imageUrl => images.isEmpty ? null : images.first;
 }
 
+/// فيديو قصير ينشره صاحب المطعم. الملف بحاوية media، والمسار بـ [videoPath].
+class MerchantVideo {
+  final String id;
+  final String merchantId;
+  final String videoPath;
+  final String caption;
+  final String? productId;
+  final int? durationSec;
+  final bool isHidden;
+  final int viewCount;
+  final DateTime createdAt;
+  /// المحل (يجي ويا فيديوهات الزبون)
+  final Merchant? merchant;
+
+  const MerchantVideo({
+    required this.id,
+    required this.merchantId,
+    required this.videoPath,
+    required this.caption,
+    this.productId,
+    this.durationSec,
+    required this.isHidden,
+    required this.viewCount,
+    required this.createdAt,
+    this.merchant,
+  });
+
+  factory MerchantVideo.fromJson(Json j) => MerchantVideo(
+        id: j['id'] as String,
+        merchantId: j['merchant_id'] as String,
+        videoPath: j['video_path'] as String,
+        caption: _s(j['caption']),
+        productId: j['product_id'] as String?,
+        durationSec: j['duration_sec'] == null ? null : _i(j['duration_sec']),
+        isHidden: j['is_hidden'] as bool? ?? false,
+        viewCount: _i(j['view_count']),
+        createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+        merchant: j['merchants'] is Map ? Merchant.fromJson((j['merchants'] as Map).cast<String, dynamic>()) : null,
+      );
+}
+
 class Address {
   final String id;
   final String userId;

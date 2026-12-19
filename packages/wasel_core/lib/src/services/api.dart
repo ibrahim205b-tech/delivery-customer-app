@@ -162,6 +162,26 @@ class CatalogApi {
     return r.map(Product.fromJson).toList();
   }
 
+  // ---------- فيديوهات المطاعم ----------
+  /// آخر فيديوهات المطاعم المعتمدة (RLS تخفي المخفي وغير المعتمد)
+  Future<List<MerchantVideo>> videoFeed({int limit = 40}) async {
+    final r = await db.from('merchant_videos').select('*, merchants!inner(*)').eq('is_hidden', false).order('created_at', ascending: false).limit(limit);
+    return r.map(MerchantVideo.fromJson).toList();
+  }
+
+  /// فيديوهات محل واحد
+  Future<List<MerchantVideo>> videosOf(String merchantId) async {
+    final r = await db.from('merchant_videos').select('*, merchants!inner(*)').eq('merchant_id', merchantId).eq('is_hidden', false).order('created_at', ascending: false);
+    return r.map(MerchantVideo.fromJson).toList();
+  }
+
+  /// مشاهدة (للعداد عند صاحب المطعم). الأخطاء تنهمل.
+  Future<void> recordVideoView(String id) async {
+    try {
+      await db.rpc('record_video_view', params: {'p_id': id});
+    } catch (_) {}
+  }
+
   /// بحث شامل: محلات + منتجات بالاسم (فقط المعتمد يظهر بسبب RLS)
   Future<({List<Merchant> merchants, List<(Product, Merchant)> products})> search(String text) async {
     final t = text.trim();
@@ -453,6 +473,38 @@ class MerchantApi {
       ServiceRequest.fromJson((await db.rpc('service_set_status', params: {'p_request_id': id, 'p_to': status})) as Json);
 
   const MerchantApi();
+
+  // ---------- فيديوهات المحل ----------
+  Future<List<MerchantVideo>> myVideos(String merchantId) async {
+    final r = await db.from('merchant_videos').select().eq('merchant_id', merchantId).order('created_at', ascending: false);
+    return r.map(MerchantVideo.fromJson).toList();
+  }
+
+  /// ينشر فيديو بعد رفع الملف بـ [MediaApi.uploadVideo]. إذا فشل النشر ينمسح الملف.
+  Future<MerchantVideo> addVideo(String merchantId, String path, {String caption = '', String? productId, int? durationSec}) async {
+    try {
+      final r = await db.rpc('merchant_add_video', params: {
+        'p_merchant_id': merchantId,
+        'p_path': path,
+        'p_caption': caption,
+        'p_product_id': productId,
+        'p_duration_sec': durationSec,
+      });
+      return MerchantVideo.fromJson(r as Json);
+    } catch (_) {
+      await mediaApi.remove(path);
+      rethrow;
+    }
+  }
+
+  Future<MerchantVideo> updateVideo(String id, {required String caption, String? productId}) async =>
+      MerchantVideo.fromJson(await db.rpc('merchant_update_video', params: {'p_id': id, 'p_caption': caption, 'p_product_id': productId}) as Json);
+
+  /// يحذف الفيديو وملفه
+  Future<void> deleteVideo(String id) async {
+    final path = await db.rpc('merchant_delete_video', params: {'p_id': id}) as String?;
+    if (path != null) await mediaApi.remove(path);
+  }
 
   Future<List<Merchant>> myMerchants() async {
     final r = await db.from('merchants').select().eq('owner_id', _uid).order('name', ascending: true);
@@ -976,6 +1028,25 @@ class MediaApi {
           fileOptions: FileOptions(contentType: ext == 'png' ? 'image/png' : 'image/jpeg', upsert: true, cacheControl: '31536000'),
         );
     return db.storage.from('media').getPublicUrl(path);
+  }
+
+  /// يرفع فيديو ويرجّع مساره داخل الحاوية (مو الرابط). [folder] مثل `merchants/ID/videos`
+  Future<String> uploadVideo(String folder, Uint8List bytes, {String ext = 'mp4'}) async {
+    final e = ext.toLowerCase();
+    final path = '$folder/${DateTime.now().millisecondsSinceEpoch}_${_uuid.v4().substring(0, 8)}.$e';
+    final type = switch (e) { 'mov' => 'video/quicktime', 'webm' => 'video/webm', '3gp' => 'video/3gpp', _ => 'video/mp4' };
+    await db.storage.from('media').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: type, upsert: false, cacheControl: '31536000'));
+    return path;
+  }
+
+  /// الرابط العام لملف بالحاوية
+  String publicUrl(String path) => db.storage.from('media').getPublicUrl(path);
+
+  /// يمسح ملف (الأخطاء تنهمل: الملف ممكن ما موجود)
+  Future<void> remove(String path) async {
+    try {
+      await db.storage.from('media').remove([path]);
+    } catch (_) {}
   }
 }
 

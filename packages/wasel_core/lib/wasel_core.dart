@@ -30,3 +30,4 @@ export 'src/widgets/otp_screen.dart';
 export 'src/widgets/receipt.dart';
 export 'src/widgets/support.dart';
 export 'src/widgets/theme_toggle.dart';
+export 'src/widgets/video.dart';
