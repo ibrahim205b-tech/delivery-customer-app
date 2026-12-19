@@ -30,7 +30,7 @@ class Root extends StatelessWidget {
           if (!auth.isSignedIn) {
             return PhoneAuthScreen(
               auth: auth,
-              headline: kRestaurantsOnly ? 'واصل يوصلك\nوين ما جنت.' : 'كل احتياجاتك أقرب.',
+              headline: kRestaurantsOnly ? 'واصل يوصلك\nوين ماچنت' : 'كل احتياجاتك أقرب.',
               subline: kRestaurantsOnly ? 'أطيب مطاعم منطقتك، لباب بيتك.' : 'أكل، ماركت، تكسي، توصيل، وخدمات للبيت… من تطبيق واحد.',
             );
           }
