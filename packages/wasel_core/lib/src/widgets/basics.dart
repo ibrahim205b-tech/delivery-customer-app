@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../services/errors.dart';
 import '../theme/tokens.dart';
+import 'receipt.dart';
 
 // =====================================================================
 // الأزرار
@@ -589,7 +590,13 @@ class WaselWordmark extends StatelessWidget {
   final bool onDark;
   @override
   Widget build(BuildContext context) =>
-      Image.asset(onDark || WColors.isDark ? 'assets/brand/logo-ar-white.png' : 'assets/brand/logo-ar-ink.png', package: 'wasel_core', height: height);
+      Image.asset(
+        isWasl
+            ? (onDark || WColors.isDark ? 'assets/brand/logo-wasel-white.png' : 'assets/brand/logo-wasel-ink.png')
+            : (onDark || WColors.isDark ? 'assets/brand/logo-ar-white.png' : 'assets/brand/logo-ar-ink.png'),
+        package: 'wasel_core',
+        height: height,
+      );
 }
 
 /// العلامة مرسومة بالكود: شيفرون ">" البرتقالي من شعار «واصل». نفس هندسة brand/tools/build_brand.py

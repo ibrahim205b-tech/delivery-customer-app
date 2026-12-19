@@ -12,6 +12,7 @@ import '../theme/mode.dart';
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import 'basics.dart';
+import 'receipt.dart';
 
 /// غلاف MaterialApp موحّد: عربي RTL، الثيم (نهاري/ليلي)، وشريط انقطاع الإنترنت.
 class WaselApp extends StatefulWidget {
@@ -144,7 +145,7 @@ class SplashView extends StatelessWidget {
         backgroundColor: WColors.night,
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Image.asset('assets/brand/splash-lockup.png', package: 'wasel_core', width: 180),
+            Image.asset(isWasl ? 'assets/brand/splash-lockup-wasel.png' : 'assets/brand/splash-lockup.png', package: 'wasel_core', width: 180),
             const SizedBox(height: 36),
             SizedBox(width: 120, child: LinearProgressIndicator(minHeight: 3, color: WColors.lime, backgroundColor: WColors.inkSurface)),
             if (caption != null) ...[const SizedBox(height: 12), Text(caption!, style: WText.caption.copyWith(color: WColors.inkFaint))],
