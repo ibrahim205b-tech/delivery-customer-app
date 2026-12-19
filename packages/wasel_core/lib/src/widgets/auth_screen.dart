@@ -121,7 +121,9 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
                       padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + MediaQuery.paddingOf(context).bottom),
                       child: Form(
                         key: _form,
-                        child: AutofillGroup(
+                        // بدون AutofillGroup ولا تلميح رقم الهاتف: على بعض أجهزة شاومي/أندرويد كانت
+                        // خدمة الملء التلقائي تسكّر الكيبورد أول ما تنفتح بحقل الرقم.
+                        child: FocusTraversalGroup(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                             AnimatedSwitcher(
                               duration: WDurations.base,
@@ -160,7 +162,8 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
                               textDirection: TextDirection.ltr,
                               textAlign: TextAlign.right,
                               textInputAction: TextInputAction.next,
-                              autofillHints: const [AutofillHints.telephoneNumber],
+                              autocorrect: false,
+                              enableSuggestions: false,
                               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ٠-٩]'))],
                               style: WText.number.copyWith(fontSize: 16, fontWeight: FontWeight.w500),
                               decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '07XX XXX XXXX', prefixIcon: Icon(Icons.phone_iphone_rounded)),
