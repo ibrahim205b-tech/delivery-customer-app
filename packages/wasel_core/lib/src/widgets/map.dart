@@ -49,12 +49,33 @@ const _brandTint = ColorFilter.matrix([
 Widget _tile(BuildContext context, Widget tileWidget, TileImage tile) =>
     MapConfig.tintTiles ? ColorFiltered(colorFilter: _brandTint, child: tileWidget) : tileWidget;
 
-TileLayer wTileLayer() => TileLayer(
+/// نمط ليلي رقمي: خلفية كحلية والشوارع أفتح منها (لواجهة السائق)
+const _nightTint = ColorFilter.matrix([
+  0.264, 0.519, 0.097, 0, -164, //
+  0.3135, 0.6166, 0.115, 0, -191,
+  0.396, 0.779, 0.145, 0, -230,
+  0, 0, 0, 1, 0,
+]);
+
+Widget _nightTile(BuildContext context, Widget tileWidget, TileImage tile) => ColorFiltered(colorFilter: _nightTint, child: tileWidget);
+
+TileLayer wTileLayer({bool night = false}) => TileLayer(
       urlTemplate: MapConfig.tileUrl,
       userAgentPackageName: 'iq.wasel.app',
       maxNativeZoom: 19,
-      tileBuilder: _tile,
+      tileBuilder: night ? _nightTile : _tile,
     );
+
+/// مسار إضافي على الخريطة بلون خاص (مثلاً: من السائق للمطعم، ومن المطعم للزبون)
+class WRoute {
+  const WRoute(this.points, {required this.color, this.dashed = false, this.width = 5, this.glow = false});
+  final List<LatLng> points;
+  final Color color;
+  final bool dashed;
+  final double width;
+  /// هالة مضيئة تحت الخط
+  final bool glow;
+}
 
 /// خريطة واصل. [fitAll] يوسّط الخريطة على كل العلامات. [etaLabel] فقاعة وقت فوق آخر نقطة بالمسار.
 class WMap extends StatefulWidget {
@@ -70,6 +91,10 @@ class WMap extends StatefulWidget {
     this.controller,
     this.padding = const EdgeInsets.fromLTRB(60, 90, 60, 90),
     this.routeDashed = false,
+    this.night = false,
+    this.routes = const [],
+    this.pinBuilder,
+    this.showAttribution = true,
   });
   final List<WMarker> markers;
   final List<LatLng>? route;
@@ -81,6 +106,13 @@ class WMap extends StatefulWidget {
   final MapController? controller;
   final EdgeInsets padding;
   final bool routeDashed;
+  /// بلاطات داكنة (نمط ليلي رقمي)
+  final bool night;
+  /// مسارات ملوّنة إضافية
+  final List<WRoute> routes;
+  /// رسم مخصص للعلامات (إذا رجّع null تُستخدم العلامة الافتراضية)
+  final Widget? Function(WMarker m)? pinBuilder;
+  final bool showAttribution;
 
   @override
   State<WMap> createState() => _WMapState();
@@ -92,7 +124,7 @@ class _WMapState extends State<WMap> {
 
   void _fit() {
     if (!_ready || !widget.fitAll) return;
-    final pts = [...widget.markers.map((m) => m.point), ...?widget.route];
+    final pts = [...widget.markers.map((m) => m.point), ...?widget.route, for (final r in widget.routes) ...r.points];
     if (pts.length < 2) return;
     _c.fitCamera(CameraFit.coordinates(coordinates: pts, padding: widget.padding, maxZoom: 16.5));
   }
@@ -100,7 +132,8 @@ class _WMapState extends State<WMap> {
   @override
   void didUpdateWidget(covariant WMap old) {
     super.didUpdateWidget(old);
-    if (old.markers.length != widget.markers.length || (old.route?.length ?? 0) != (widget.route?.length ?? 0)) {
+    int n(List<WRoute> rs) => rs.fold(0, (a, r) => a + r.points.length);
+    if (old.markers.length != widget.markers.length || (old.route?.length ?? 0) != (widget.route?.length ?? 0) || n(old.routes) != n(widget.routes)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
     }
   }
@@ -114,7 +147,7 @@ class _WMapState extends State<WMap> {
         options: MapOptions(
           initialCenter: center,
           initialZoom: widget.zoom,
-          backgroundColor: WColors.surfaceAlt,
+          backgroundColor: widget.night ? const Color(0xFF0B1220) : WColors.surfaceAlt,
           interactionOptions: InteractionOptions(flags: widget.interactive ? InteractiveFlag.all & ~InteractiveFlag.rotate : InteractiveFlag.none),
           onMapReady: () {
             _ready = true;
@@ -122,7 +155,23 @@ class _WMapState extends State<WMap> {
           },
         ),
         children: [
-          wTileLayer(),
+          wTileLayer(night: widget.night),
+          if (widget.routes.isNotEmpty)
+            PolylineLayer(polylines: [
+              for (final r in widget.routes)
+                if (r.points.length >= 2 && r.glow)
+                  Polyline(points: r.points, strokeWidth: r.width + 10, color: r.color.withValues(alpha: 0.22), strokeCap: StrokeCap.round, strokeJoin: StrokeJoin.round),
+              for (final r in widget.routes)
+                if (r.points.length >= 2)
+                  Polyline(
+                    points: r.points,
+                    strokeWidth: r.width,
+                    color: r.color,
+                    strokeCap: StrokeCap.round,
+                    strokeJoin: StrokeJoin.round,
+                    pattern: r.dashed ? StrokePattern.dashed(segments: const [9, 7]) : const StrokePattern.solid(),
+                  ),
+            ]),
           if (widget.areas.isNotEmpty)
             CircleLayer(circles: [
               for (final a in widget.areas)
@@ -155,10 +204,10 @@ class _WMapState extends State<WMap> {
                 width: m.label == null ? 52 : 150,
                 height: m.label == null ? 52 : 76,
                 alignment: m.label == null ? Alignment.center : const Alignment(0, -0.35),
-                child: GestureDetector(onTap: m.onTap, child: Opacity(opacity: m.stale ? 0.4 : 1, child: WMapPin(kind: m.kind, icon: m.icon, label: m.label, busy: m.busy))),
+                child: GestureDetector(onTap: m.onTap, child: Opacity(opacity: m.stale ? 0.4 : 1, child: widget.pinBuilder?.call(m) ?? WMapPin(kind: m.kind, icon: m.icon, label: m.label, busy: m.busy))),
               ),
           ]),
-          RichAttributionWidget(
+          if (widget.showAttribution) RichAttributionWidget(
             attributions: [TextSourceAttribution(MapConfig.tileAttribution)],
             alignment: AttributionAlignment.bottomLeft,
             showFlutterMapAttribution: false,
