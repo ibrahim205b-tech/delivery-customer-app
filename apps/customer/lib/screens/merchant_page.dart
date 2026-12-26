@@ -110,7 +110,7 @@ class _MerchantPageState extends State<MerchantPage> {
           color: Color.lerp(WColors.surface, WColors.surfaceAlt, t),
           shape: const CircleBorder(),
           elevation: t < 1 ? 2 : 0,
-          shadowColor: const Color(0x33241631),
+          shadowColor: const Color(0x33111014),
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,

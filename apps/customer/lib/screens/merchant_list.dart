@@ -18,24 +18,24 @@ import 'home.dart';
 // =====================================================================
 
 class _C {
-  static const ivory = Color(0xFFFAF8F5);
-  static const charcoal = Color(0xFF1C1917);
-  static const terracotta = Color(0xFFD95D39);
-  static const terracottaLight = Color(0xFFFBF0EC);
-  static const olive = Color(0xFF3F6212);
-  static const oliveLight = Color(0xFFECF3E4);
-  static const sand100 = Color(0xFFF5F2EB);
-  static const sand200 = Color(0xFFE8E3D8);
-  static const sand300 = Color(0xFFD6CFC0);
-  static const stone400 = Color(0xFFA8A29E);
-  static const stone500 = Color(0xFF78716C);
-  static const stone600 = Color(0xFF57534E);
-  static const card = [BoxShadow(color: Color(0x0A1C1917), blurRadius: 12, offset: Offset(0, 2))];
+  static const ivory = Color(0xFFF5F3EF);
+  static const charcoal = Color(0xFF111014);
+  static const terracotta = Color(0xFF5B2EFF);
+  static const terracottaLight = Color(0xFFEDE7FF);
+  static const olive = Color(0xFF0B7A5A);
+  static const oliveLight = Color(0xFFE3F2EC);
+  static const sand100 = Color(0xFFEDE9E2);
+  static const sand200 = Color(0xFFE6E2DA);
+  static const sand300 = Color(0xFFD6D1C8);
+  static const stone400 = Color(0xFF9A96A0);
+  static const stone500 = Color(0xFF6B6875);
+  static const stone600 = Color(0xFF4A4752);
+  static const card = [BoxShadow(color: Color(0x0A111014), blurRadius: 12, offset: Offset(0, 2))];
 }
 
-/// خط العناوين (Cairo متغيّر الوزن)
+/// خط العناوين (Alexandria)
 TextStyle _d(double size, {FontWeight w = FontWeight.w700, Color c = _C.charcoal, double? h}) =>
-    TextStyle(fontFamily: 'Cairo', fontSize: size, fontWeight: w, color: c, height: h, fontVariations: [FontVariation('wght', w.value.toDouble())]);
+    TextStyle(fontFamily: 'Alexandria', package: 'wasel_core', fontSize: size, fontWeight: w, color: c, height: h);
 
 /// خط النصوص (IBM Plex Sans Arabic)
 TextStyle _b(double size, {FontWeight w = FontWeight.w400, Color c = _C.charcoal, double? h}) =>
@@ -425,7 +425,7 @@ class _MerchantListScreenState extends State<MerchantListScreen> {
                     color: on ? _C.terracotta : Colors.white,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: on ? _C.terracotta : _C.sand200),
-                    boxShadow: on ? const [BoxShadow(color: Color(0x33D95D39), blurRadius: 6, offset: Offset(0, 2))] : null,
+                    boxShadow: on ? const [BoxShadow(color: Color(0x335B2EFF), blurRadius: 6, offset: Offset(0, 2))] : null,
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(p.icon, size: 16, color: on ? Colors.white : _C.terracotta),
@@ -440,7 +440,7 @@ class _MerchantListScreenState extends State<MerchantListScreen> {
       );
 
   Widget _quickFilters() => Container(
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x99E8E3D8)))),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x99E6E2DA)))),
         height: 46,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
@@ -510,7 +510,7 @@ class _MerchantListScreenState extends State<MerchantListScreen> {
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        barrierColor: const Color(0x801C1917),
+        barrierColor: const Color(0x80111014),
         builder: (_) => _PreviewSheet(m: m),
       );
 }
@@ -527,7 +527,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(color: Color(0xF2FAF8F5), border: Border(bottom: BorderSide(color: Color(0xCCE8E3D8)))),
+        decoration: const BoxDecoration(color: Color(0xF2F5F3EF), border: Border(bottom: BorderSide(color: Color(0xCCE6E2DA)))),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(children: [
           Row(children: [
@@ -676,7 +676,7 @@ class _MerchantCard extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         child: Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: const Color(0xCCE8E3D8)), boxShadow: _C.card),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: const Color(0xCCE6E2DA)), boxShadow: _C.card),
           clipBehavior: Clip.antiAlias,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SizedBox(
@@ -972,7 +972,7 @@ class _MenuItem extends StatelessWidget {
     final qty = app.qtyOf(p.id);
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xCCE8E3D8)), boxShadow: _C.card),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xCCE6E2DA)), boxShadow: _C.card),
       child: Row(children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(12),

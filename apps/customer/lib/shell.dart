@@ -58,124 +58,128 @@ class _CustomerShellState extends State<CustomerShell> {
           VideosScreen(visible: _tab == 2),
           const AccountScreen(),
         ]),
-        // تصميم «وصل»: شريط أبيض، وبالنص دائرة ليمونية للسلة بيها العدد.
-        bottomNavigationBar: _WaselNav(
+        // تصميم «نبض»: كبسولة داكنة عائمة، التبويب المختار يتوسّع بأيقونته واسمه.
+        bottomNavigationBar: _NabdNav(
           index: _tab,
+          dark: _tab == 2,
           onSelect: (i) => setState(() => _tab = i),
           onCart: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen())),
           items: const [
             (Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
             (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'طلباتي'),
-            (Icons.smart_display_outlined, Icons.smart_display_rounded, 'فيديوهات'),
+            (Icons.smart_display_outlined, Icons.smart_display_rounded, 'شوف'),
             (Icons.person_outline_rounded, Icons.person_rounded, 'حسابي'),
           ],
         ),
       );
 }
 
-/// شريط التنقل: أربع تبويبات بأيقونة واسم، وبالنص زر السلة مرفوع.
-class _WaselNav extends StatelessWidget {
-  const _WaselNav({required this.index, required this.onSelect, required this.onCart, required this.items});
+/// شريط التنقل «نبض»: كبسولة داكنة بيها أربع تبويبات والسلة.
+/// التبويب المختار يصير حبّة بيضاء بأيقونة واسم، والباقي أيقونات فقط.
+class _NabdNav extends StatelessWidget {
+  const _NabdNav({required this.index, required this.dark, required this.onSelect, required this.onCart, required this.items});
   final int index;
+  final bool dark;
   final ValueChanged<int> onSelect;
   final VoidCallback onCart;
   final List<(IconData, IconData, String)> items;
 
+  static const _ink = Color(0xFF111014);
+  static const _pop = Color(0xFFFFB21E);
+
   Widget _tab(int i) {
     final sel = i == index;
-    return Expanded(
-      child: Semantics(
-        selected: sel,
-        button: true,
-        label: items[i].$3,
-        excludeSemantics: true,
-        onTap: () => onSelect(i),
-        child: InkResponse(
-          onTap: () {
-            if (!sel) HapticFeedback.selectionClick();
-            onSelect(i);
-          },
-          radius: 32,
-          child: SizedBox(
-            height: 60,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(sel ? items[i].$2 : items[i].$1, size: 24, color: sel ? WColors.link : WColors.inkMuted),
-              const SizedBox(height: 3),
-              Text(items[i].$3,
-                  maxLines: 1,
-                  style: WText.label.copyWith(fontSize: 11.5, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? WColors.link : WColors.inkMuted)),
-            ]),
-          ),
+    return Semantics(
+      selected: sel,
+      button: true,
+      label: items[i].$3,
+      excludeSemantics: true,
+      onTap: () => onSelect(i),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (!sel) HapticFeedback.selectionClick();
+          onSelect(i);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          height: 46,
+          padding: EdgeInsets.symmetric(horizontal: sel ? 14 : 11),
+          decoration: BoxDecoration(color: sel ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(23)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(sel ? items[i].$2 : items[i].$1, size: 22, color: sel ? _ink : Colors.white.withValues(alpha: 0.72)),
+            if (sel) ...[
+              const SizedBox(width: 6),
+              Text(items[i].$3, maxLines: 1, style: WText.label.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: _ink, height: 1.2)),
+            ],
+          ]),
         ),
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(color: WColors.surface, border: Border(top: BorderSide(color: WColors.line, width: 1.5))),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 64,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _tab(0),
-              _tab(1),
-              // زر السلة: دائرة ليمونية مرفوعة فوق الشريط
-              SizedBox(
-                width: 76,
-                child: OverflowBox(
-                  maxHeight: 100,
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: ListenableBuilder(
-                      listenable: app,
-                      builder: (context, _) => Semantics(
-                        button: true,
-                        label: app.cartCount == 0 ? 'السلة' : 'السلة، ${app.cartCount}',
-                        excludeSemantics: true,
-                        onTap: onCart,
-                        child: GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            onCart();
-                          },
-                          child: Stack(clipBehavior: Clip.none, children: [
-                            Container(
-                              width: 66,
-                              height: 66,
-                              decoration: BoxDecoration(
-                                color: WColors.lime,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: WColors.paper, width: 5),
-                                boxShadow: const [BoxShadow(color: Color(0x33241631), blurRadius: 14, offset: Offset(0, 6))],
-                              ),
-                              child: Icon(Icons.shopping_bag_outlined, color: WColors.ink, size: 26),
-                            ),
-                            if (app.cartCount > 0)
-                              PositionedDirectional(
-                                top: 0,
-                                end: 0,
-                                child: Container(
-                                  constraints: const BoxConstraints(minWidth: 22),
-                                  height: 22,
-                                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(color: WColors.ink, borderRadius: BorderRadius.circular(11), border: Border.all(color: WColors.paper, width: 2)),
-                                  child: Text('${app.cartCount}', style: WText.label.copyWith(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11)),
-                                ),
-                              ),
-                          ]),
-                        ),
-                      ),
+  Widget _cart() => ListenableBuilder(
+        listenable: app,
+        builder: (context, _) => Semantics(
+          button: true,
+          label: app.cartCount == 0 ? 'السلة' : 'السلة، ${app.cartCount}',
+          excludeSemantics: true,
+          onTap: onCart,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onCart();
+            },
+            child: SizedBox(
+              width: 46,
+              height: 46,
+              child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                Icon(Icons.shopping_bag_outlined, size: 22, color: Colors.white.withValues(alpha: 0.72)),
+                if (app.cartCount > 0)
+                  PositionedDirectional(
+                    top: 4,
+                    end: 2,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 18),
+                      height: 18,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: _pop, borderRadius: BorderRadius.circular(9)),
+                      child: Text('${app.cartCount}', style: WText.label.copyWith(color: _ink, fontWeight: FontWeight.w700, fontSize: 11, height: 1)),
                     ),
                   ),
-                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: dark ? Colors.black : WColors.paper,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+            child: Container(
+              height: 62,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: _ink,
+                borderRadius: BorderRadius.circular(31),
+                border: dark ? Border.all(color: Colors.white.withValues(alpha: 0.14)) : null,
+                boxShadow: const [BoxShadow(color: Color(0x33111014), blurRadius: 18, offset: Offset(0, 8))],
               ),
-              _tab(2),
-              _tab(3),
-            ]),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                _tab(0),
+                _tab(2),
+                _tab(1),
+                _cart(),
+                _tab(3),
+              ]),
+            ),
           ),
         ),
       );

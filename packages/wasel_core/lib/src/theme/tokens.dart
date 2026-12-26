@@ -147,6 +147,41 @@ class WPalette {
     displayFont: 'packages/wasel_core/BalooBhaijaan2',
   );
 
+  /// هوية «نبض» لتطبيق الزبون: أرضية فاتحة دافئة، أسود للأفعال المهمة،
+  /// بنفسجي واصل للتفاعل والأسعار، وأصفر برتقالي للعروض والتنبيهات.
+  static const nabd = WPalette(
+    name: 'nabd',
+    ink: Color(0xFF111014),
+    lime: Color(0xFFFFB21E),
+    blue: Color(0xFF5B2EFF),
+    graphite: Color(0xFF2A2830),
+    inkSurface: Color(0xFF1C1A22),
+    limeDeep: Color(0xFF9A6200),
+    night: Color(0xFF111014),
+    nightDark: Color(0xFF1C1A22),
+    fgDark: Color(0xFFF3F1EC),
+    linkDark: Color(0xFFA48BFF),
+    paper: Color(0xFFF5F3EF),
+    paperDark: Color(0xFF0E0D12),
+    surfaceDark: Color(0xFF18171D),
+    surfaceAlt: Color(0xFFEDE9E2),
+    surfaceAltDark: Color(0xFF222128),
+    line: Color(0xFFE6E2DA),
+    lineDark: Color(0xFF2E2C35),
+    inkMuted: Color(0xFF6B6875),
+    inkMutedDark: Color(0xFFA8A4B0),
+    inkFaint: Color(0xFF9A96A0),
+    inkFaintDark: Color(0xFF75717E),
+    limeSoft: Color(0xFFFFF0CF),
+    limeSoftDark: Color(0xFF3A2A08),
+    blueSoft: Color(0xFFEDE7FF),
+    blueSoftDark: Color(0xFF241A4D),
+    coral: Color(0xFFE5484D),
+    mint: Color(0xFF0B7A5A),
+    bodyFont: 'IBMPlexArabic', // من أصول تطبيق الزبون
+    displayFont: 'packages/wasel_core/Alexandria',
+  );
+
   /// هوية تطبيق الزبون (الإصدار 6): برتقالي واصل الغامق + أصفر مشمس، على أبيض دافئ.
   /// البرتقالي الغامق = العلامة والأسطح المميِّزة والروابط، الأصفر = الفعل السريع والتكسي، والإسبريسو للنص.
   static const customer = WPalette(

@@ -45,9 +45,9 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
-  static const _plum = Color(0xFF4A2A6B);
-  static const _ink = Color(0xFF241631);
-  static const _paperLine = Color(0xFFE3D8C8);
+  static const _plum = Color(0xFF5B2EFF);
+  static const _ink = Color(0xFF111014);
+  static const _paperLine = Color(0xFFE6E2DA);
 
   /// صف شفاف على الخلفية الباذنجانية (العنوان، الدفع)
   Widget _darkRow({required IconData icon, required String label, required String value, String? extra, String? action, VoidCallback? onTap}) => Material(
@@ -136,7 +136,7 @@ class _CartScreenState extends State<CartScreen> {
                         const Padding(padding: EdgeInsets.only(top: 8, bottom: 8), child: WDashedLine(color: _paperLine)),
                         _sum('المنتجات', iqd(app.cartSubtotal)),
                         _sum('التوصيل', m.deliveryFee == 0 ? 'مجاني' : iqd(m.deliveryFee)),
-                        if (saved > 0) _sum('وفّرت', '−${iqd(saved)}', color: const Color(0xFF4C6A00), bold: true),
+                        if (saved > 0) _sum('وفّرت', '−${iqd(saved)}', color: const Color(0xFF0B7A5A), bold: true),
                         const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: WDashedLine(color: _paperLine)),
                         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                           Expanded(child: Text('المجموع', style: WText.h2.copyWith(color: _ink, fontSize: 20, fontWeight: FontWeight.w800, height: 1.2))),
@@ -210,11 +210,11 @@ class _CartScreenState extends State<CartScreen> {
         child: Row(children: [
           Container(
             height: 36,
-            decoration: BoxDecoration(color: const Color(0xFFF6F0E4), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: const Color(0xFFEDE9E2), borderRadius: BorderRadius.circular(12)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               _qtyBtn(Icons.add_rounded, 'زيد', () => app.add(m, l.product), _plum),
               SizedBox(width: 18, child: Text('${l.qty}', textAlign: TextAlign.center, style: WText.number.copyWith(fontSize: 15, color: _ink))),
-              _qtyBtn(l.qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, 'نقّص', () => app.remove(l.product), const Color(0xFF6E6178)),
+              _qtyBtn(l.qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, 'نقّص', () => app.remove(l.product), const Color(0xFF6B6875)),
             ]),
           ),
           const SizedBox(width: 10),
@@ -226,7 +226,7 @@ class _CartScreenState extends State<CartScreen> {
                   final n = await promptText(context, title: 'ملاحظة على ${l.product.name}', initial: l.note, hint: 'مثلاً: حار، بدون مخللات');
                   if (n != null) app.setLineNote(l.product, n);
                 },
-                child: Text(l.note.isEmpty ? '+ ملاحظة' : l.note, style: WText.caption.copyWith(color: const Color(0xFF6E6178)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(l.note.isEmpty ? '+ ملاحظة' : l.note, style: WText.caption.copyWith(color: const Color(0xFF6B6875)), maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
             ]),
           ),
@@ -246,8 +246,8 @@ class _CartScreenState extends State<CartScreen> {
   Widget _sum(String k, String v, {Color? color, bool bold = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          Expanded(child: Text(k, style: WText.body.copyWith(fontSize: 14, color: color ?? const Color(0xFF6E6178), fontWeight: bold ? FontWeight.w700 : null))),
-          Text(v, textDirection: TextDirection.ltr, style: WText.body.copyWith(fontSize: 14, color: color ?? const Color(0xFF6E6178), fontWeight: bold ? FontWeight.w700 : null)),
+          Expanded(child: Text(k, style: WText.body.copyWith(fontSize: 14, color: color ?? const Color(0xFF6B6875), fontWeight: bold ? FontWeight.w700 : null))),
+          Text(v, textDirection: TextDirection.ltr, style: WText.body.copyWith(fontSize: 14, color: color ?? const Color(0xFF6B6875), fontWeight: bold ? FontWeight.w700 : null)),
         ]),
       );
 }

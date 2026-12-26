@@ -208,7 +208,7 @@ class CartBar extends StatelessWidget {
                               // mainAxisSize.min ضروري: الشريط بمكان bottomNavigationBar وياخذ ارتفاع الشاشة إذا العمود تمدد
                               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text('شوف الوصل', style: WText.h3.copyWith(fontFamily: WColors.palette.displayFont, color: WColors.white, fontWeight: FontWeight.w700, height: 1.2)),
-                                Text(app.cartMerchant?.name ?? '', style: WText.caption.copyWith(color: const Color(0xFFB7ABC2)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                Text(app.cartMerchant?.name ?? '', style: WText.caption.copyWith(color: const Color(0xFFA8A4B0)), maxLines: 1, overflow: TextOverflow.ellipsis),
                               ]),
                             ),
                             Text(iqd(app.cartSubtotal), style: WText.price.copyWith(color: WColors.white, fontSize: 16, fontWeight: FontWeight.w800)),
