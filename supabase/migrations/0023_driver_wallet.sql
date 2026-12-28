@@ -1,9 +1,9 @@
 -- =====================================================================
 -- WASEL | واصل — محفظة المندوب (حد النقد المحصّل)
 --
--- المبدأ: المندوب يستلم سعر الطلب كاملاً نقداً من الزبون (الأكل + التوصيل).
--- هذا المال مال الشركة، ويتجمّع بمحفظة المندوب.
--- - رصيد المحفظة = مجموع أسعار الطلبات اللي سلّمها − مجموع التصفيات.
+-- المبدأ: المندوب يستلم المبلغ نقداً من الزبون. أجرة التوصيل حقّه هو،
+-- أما سعر الطلب نفسه (بدون التوصيل) فمال الشركة، ويتجمّع بمحفظة المندوب.
+-- - رصيد المحفظة = مجموع أسعار الطلبات (subtotal، بدون أجرة التوصيل) اللي سلّمها − مجموع التصفيات.
 -- - إذا وصل الرصيد للحد (الافتراضي 200,000 د.ع) ما يكدر يقبل أي طلب أو رحلة جديدة.
 -- - يراجع الشركة ويسلّم المبلغ بالكامل؛ الإدارة تسجّل «تصفير» بنفس الرصيد،
 --   فترجع المحفظة صفر ويرجع يشتغل طبيعي.
@@ -41,10 +41,10 @@ returns jsonb language sql stable security definer set search_path = public as $
   select coalesce((select value from app_settings where key = 'driver_wallet'), '{"enabled": true, "limit": 200000}'::jsonb);
 $$;
 
--- مجموع ما حصّله المندوب من طلبات مسلَّمة
+-- مجموع سعر الطلبات المسلَّمة بدون أجرة التوصيل (الأجرة للمندوب)
 create or replace function _driver_wallet_collected(p_driver uuid)
 returns bigint language sql stable security definer set search_path = public as $$
-  select coalesce(sum(o.total), 0)::bigint
+  select coalesce(sum(o.subtotal), 0)::bigint
     from orders o
    where o.driver_id = p_driver and o.status = 'delivered';
 $$;
@@ -66,7 +66,7 @@ returns jsonb language sql stable security definer set search_path = public as $
     'last_settled_at', st.last_at,
     -- طلبات المحفظة الحالية (بعد آخر تصفير)
     'orders', (
-      select coalesce(jsonb_agg(jsonb_build_object('code', o.code, 'total', o.total, 'at', o.updated_at,
+      select coalesce(jsonb_agg(jsonb_build_object('code', o.code, 'total', o.subtotal, 'at', o.updated_at,
                                                    'merchant', coalesce(m.name, '')) order by o.updated_at desc), '[]'::jsonb)
         from (select * from orders
                where driver_id = p_driver and status = 'delivered'

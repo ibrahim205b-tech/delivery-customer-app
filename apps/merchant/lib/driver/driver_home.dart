@@ -179,7 +179,7 @@ class _DriverHomeState extends State<DriverHome> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
                 Text('محفظتي', style: DS.t(18, w: FontWeight.w800)),
                 const SizedBox(height: 4),
-                Text('هذا مجموع أسعار الطلبات اللي استلمت فلوسها من الزبائن. الفلوس مال الشركة، '
+                Text('هذا مجموع أسعار الطلبات اللي استلمت فلوسها من الزبائن، بدون أجرة التوصيل (الأجرة إلك). هذي الفلوس مال الشركة، '
                     'ومن يوصل المجموع ${DS.num(w.limit)} د.ع يتوقف استقبال الطلبات لحد ما تسلّمها للشركة ويتصفّر حسابك.',
                     style: DS.t(13, c: DS.muted)),
                 const SizedBox(height: 12),
