@@ -6,6 +6,7 @@ import '../main.dart';
 import 'cancellations.dart';
 import 'commissions.dart';
 import 'driver_accounts.dart';
+import 'driver_wallets.dart';
 import 'map_places.dart';
 import 'service_requests_admin.dart';
 import 'services_admin.dart';
@@ -31,6 +32,7 @@ class MoreScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(children: [
             tile(Icons.percent_rounded, 'العمولات', 'عمولة الفترة، المستحق على كل محل، وتسجيل الدفعات', const CommissionsScreen()),
+            tile(Icons.account_balance_wallet_outlined, 'محافظ المندوبين', 'النقد اللي بذمة كل مندوب، والتصفير بعد الاستلام', const DriverWalletsScreen()),
             tile(Icons.badge_outlined, 'حسابات الكباتن', 'المستحق على كل كابتن، التسديدات، والتصحيحات', const DriverAccountsScreen()),
             tile(Icons.assignment_outlined, 'طلبات الخدمات', 'كل طلبات الخدمات وحالاتها، ومجموع عمولات كل خدمة', const ServiceRequestsAdminScreen()),
             tile(Icons.explore_outlined, 'إدارة الخدمات', 'تشغيل وإيقاف خدمات اكتشف واصل، وتعديل أسمائها وعمولاتها', const ServicesAdminScreen()),

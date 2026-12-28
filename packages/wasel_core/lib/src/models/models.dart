@@ -1084,6 +1084,68 @@ class DriverAccountRow {
 }
 
 // =====================================================================
+// محفظة المندوب (migration 0023): النقد المحصّل من الطلبات لحد التصفير
+// =====================================================================
+class WalletOrder {
+  final String code;
+  final int total;
+  final String merchant;
+  final DateTime? at;
+  const WalletOrder({required this.code, required this.total, required this.merchant, this.at});
+  factory WalletOrder.fromJson(Json j) => WalletOrder(
+        code: _s(j['code']),
+        total: _i(j['total']),
+        merchant: _s(j['merchant']),
+        at: j['at'] == null ? null : DateTime.tryParse(j['at'] as String)?.toLocal(),
+      );
+}
+
+class DriverWallet {
+  final bool enabled;
+  final int limit;
+  final int balance;
+  final bool locked;
+  final DateTime? lastSettledAt;
+  final List<WalletOrder> orders;
+  const DriverWallet({required this.enabled, required this.limit, required this.balance, required this.locked, this.lastSettledAt, this.orders = const []});
+
+  /// نسبة امتلاء المحفظة من الحد (0..1)
+  double get fill => limit <= 0 ? 0 : (balance / limit).clamp(0.0, 1.0);
+  int get remaining => (limit - balance).clamp(0, limit);
+
+  factory DriverWallet.fromJson(Json j) => DriverWallet(
+        enabled: j['enabled'] as bool? ?? true,
+        limit: _i(j['limit']),
+        balance: _i(j['balance']),
+        locked: j['locked'] as bool? ?? false,
+        lastSettledAt: j['last_settled_at'] == null ? null : DateTime.tryParse(j['last_settled_at'] as String)?.toLocal(),
+        orders: [for (final o in (j['orders'] as List? ?? const [])) WalletOrder.fromJson(o as Json)],
+      );
+}
+
+class DriverWalletRow {
+  final String driverId;
+  final String name;
+  final String phone;
+  final int balance;
+  final int limit;
+  final bool locked;
+  final int ordersCount;
+  final DateTime? lastSettledAt;
+  const DriverWalletRow({required this.driverId, required this.name, required this.phone, required this.balance, required this.limit, required this.locked, required this.ordersCount, this.lastSettledAt});
+  factory DriverWalletRow.fromJson(Json j) => DriverWalletRow(
+        driverId: j['driver_id'] as String,
+        name: _s(j['name']),
+        phone: _s(j['phone']),
+        balance: _i(j['balance']),
+        limit: _i(j['limit']),
+        locked: j['locked'] as bool? ?? false,
+        ordersCount: _i(j['orders_count']),
+        lastSettledAt: j['last_settled_at'] == null ? null : DateTime.tryParse(j['last_settled_at'] as String)?.toLocal(),
+      );
+}
+
+// =====================================================================
 // نقاط الاستدلال (migration 0012)
 // =====================================================================
 const kMapPlaceKinds = <String, String>{

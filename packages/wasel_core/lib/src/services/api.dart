@@ -641,6 +641,9 @@ class DriverApi {
   /// حساب الكابتن: المستحق لواصل، الأرباح، الأداء، وسجل الحركات
   Future<CaptainStatement> account() async => CaptainStatement.fromJson((await db.rpc('driver_account')) as Json);
 
+  /// محفظتي: النقد المحصّل من الطلبات من آخر تصفير، والحد (migration 0023)
+  Future<DriverWallet> wallet() async => DriverWallet.fromJson((await db.rpc('driver_wallet')) as Json);
+
   Future<void> updateRide(String id, RideStatus s) => db.rpc('driver_update_ride', params: {'p_ride_id': id, 'p_status': rideStatusDb(s)});
   /// إلغاء السائق للرحلة المعيّنة له مع سبب إلزامي
   Future<void> cancelRide(String id, String reason, String note) =>
@@ -744,6 +747,29 @@ class AdminApi {
         'p_reason': reason,
         'p_request_id': requestId ?? _uuid.v4(),
       });
+
+  /// محافظ المندوبين: النقد اللي بذمتهم للشركة (migration 0023)
+  Future<List<DriverWalletRow>> driverWallets() async =>
+      [for (final e in (await db.rpc('admin_driver_wallets')) as List) DriverWalletRow.fromJson(e as Json)];
+
+  Future<DriverWallet> driverWallet(String driverId) async =>
+      DriverWallet.fromJson((await db.rpc('admin_driver_wallet', params: {'p_driver_id': driverId})) as Json);
+
+  /// تصفير المحفظة بعد استلام المبلغ كاملاً. [amount] لازم يساوي الرصيد بالضبط.
+  Future<void> settleDriverWallet(String driverId, int amount, {String note = '', String? requestId}) => db.rpc('admin_settle_driver_wallet', params: {
+        'p_driver_id': driverId,
+        'p_amount': amount,
+        'p_note': note,
+        'p_request_id': requestId ?? _uuid.v4(),
+      });
+
+  Future<Map<String, dynamic>> driverWalletSetting() async {
+    final r = await db.from('app_settings').select('value').eq('key', 'driver_wallet').maybeSingle();
+    return (r?['value'] as Map?)?.cast<String, dynamic>() ?? {'enabled': true, 'limit': 200000};
+  }
+
+  Future<void> setDriverWallet({required bool enabled, required int limit}) =>
+      db.rpc('admin_set_driver_wallet', params: {'p_enabled': enabled, 'p_limit': limit});
 
   /// نسبة عمولة الكباتن (تنطبق على الإكمالات الجديدة فقط)
   Future<Map<String, dynamic>> driverCommissionSetting() async {

@@ -37,6 +37,9 @@ class _DriverHomeState extends State<DriverHome> {
   final Map<String, DateTime> _seenAt = {}; // أول ظهور لكل طلب (لعدّاد القبول)
   static const _offerWindow = Duration(seconds: 30);
   Future<CaptainStatement>? _account;
+  DriverWallet? _wallet; // المحفظة: النقد المحصّل لحد التصفير (null = الخادم ما يدعمها بعد)
+  int _myDelivered = -1;
+  Timer? _walletPoll; // وهو مقفول: نفحص كل 30 ثانية حتى يرجع يشتغل أول ما الإدارة تصفّر
   String _histStatus = 'all'; // all · completed · cancelled
   int _histPeriod = 3;        // 0 اليوم · 1 الأسبوع · 2 الشهر · 3 الكل
 
@@ -48,10 +51,14 @@ class _DriverHomeState extends State<DriverHome> {
     super.initState();
     _load();
     notifier.requestPermission();
+    _walletPoll = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (_walletLocked) _loadWallet();
+    });
   }
 
   @override
   void dispose() {
+    _walletPoll?.cancel();
     unawaited(_tracker.stop());
     _subT?.cancel();
     _subR?.cancel();
@@ -81,6 +88,12 @@ class _DriverHomeState extends State<DriverHome> {
       _subR?.cancel();
       _subT = _tasks!.listen((v) {
         if (mounted) setState(() => _tasksNow = v);
+        // بعد كل تسليم نحدّث المحفظة حتى يبيّن الرصيد الجديد مباشرة
+        final delivered = v.where((t) => t.driverId == auth.userId && t.status == TaskStatus.delivered).length;
+        if (delivered != _myDelivered) {
+          _myDelivered = delivered;
+          _loadWallet();
+        }
         _syncTracking();
       }, onError: (_) {});
       _subR = _rides!.listen((v) {
@@ -88,6 +101,7 @@ class _DriverHomeState extends State<DriverHome> {
         _syncTracking();
       }, onError: (_) {});
       _reloadAccount();
+      _loadWallet();
       _syncTracking();
     } catch (e) {
       setState(() => _error = e);
@@ -95,6 +109,119 @@ class _DriverHomeState extends State<DriverHome> {
   }
 
   void _reloadAccount() => setState(() => _account = driverApi.account());
+
+  Future<void> _loadWallet() async {
+    try {
+      final w = await driverApi.wallet();
+      if (mounted) setState(() => _wallet = w);
+    } catch (_) {
+      // الخادم القديم بدون المحفظة: الشاشة تشتغل بدونها، والخادم الجديد يرفض القبول أصلاً عند الحد
+    }
+  }
+
+  bool get _walletLocked => _wallet != null && _wallet!.enabled && _wallet!.locked;
+
+  /// شريط المحفظة: الرصيد من الحد، ولونه يتغيّر كلما قرّب للحد. الضغط يفتح التفاصيل.
+  Widget _walletBar() {
+    final w = _wallet;
+    if (w == null || !w.enabled) return const SizedBox.shrink();
+    final c = w.locked ? DS.pink : (w.fill >= 0.75 ? DS.amber : DS.green);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Semantics(
+        button: true,
+        label: 'المحفظة ${DS.num(w.balance)} من ${DS.num(w.limit)} دينار',
+        excludeSemantics: true,
+        child: GestureDetector(
+          onTap: () => _walletSheet(w),
+          child: DPanel(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            accent: c,
+            child: Column(children: [
+              Row(children: [
+                Icon(Icons.account_balance_wallet_rounded, color: c, size: 20),
+                const SizedBox(width: 8),
+                Text('المحفظة', style: DS.t(13, w: FontWeight.w700, c: DS.muted)),
+                const Spacer(),
+                Text(DS.num(w.balance), style: DS.n(17, c: c)),
+                Text('  / ${DS.num(w.limit)} د.ع', style: DS.t(12, c: DS.muted)),
+              ]),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(value: w.fill, minHeight: 6, color: c, backgroundColor: DS.line),
+              ),
+              if (!w.locked) ...[
+                const SizedBox(height: 6),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text('باقي ${DS.num(w.remaining)} د.ع وتتوقف عن استقبال الطلبات', style: DS.t(11.5, c: DS.faint)),
+                ),
+              ],
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// تفاصيل المحفظة: الطلبات اللي فلوسها بذمتك من آخر تصفير
+  void _walletSheet(DriverWallet w) => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: DS.panel,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (context) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                Text('محفظتي', style: DS.t(18, w: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text('هذا مجموع أسعار الطلبات اللي استلمت فلوسها من الزبائن. الفلوس مال الشركة، '
+                    'ومن يوصل المجموع ${DS.num(w.limit)} د.ع يتوقف استقبال الطلبات لحد ما تسلّمها للشركة ويتصفّر حسابك.',
+                    style: DS.t(13, c: DS.muted)),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(child: DMetric(icon: Icons.account_balance_wallet_rounded, value: DS.num(w.balance), unit: 'د.ع', label: 'بذمتك للشركة', color: w.locked ? DS.pink : DS.amber)),
+                  const SizedBox(width: 8),
+                  Expanded(child: DMetric(icon: Icons.inventory_2_rounded, value: '${w.orders.length}', unit: 'طلب', label: 'من آخر تصفير', color: DS.cyan)),
+                ]),
+                if (w.lastSettledAt != null) ...[
+                  const SizedBox(height: 8),
+                  Text('آخر تصفير: ${dateTimeAr(w.lastSettledAt!)}', style: DS.t(12, c: DS.faint)),
+                ],
+                const SizedBox(height: 12),
+                Flexible(
+                  child: w.orders.isEmpty
+                      ? Padding(padding: const EdgeInsets.symmetric(vertical: 20), child: Text('ماكو طلبات بالمحفظة.', textAlign: TextAlign.center, style: DS.t(13, c: DS.muted)))
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: w.orders.length,
+                          separatorBuilder: (_, __) => const Divider(color: DS.line, height: 1),
+                          itemBuilder: (context, i) {
+                            final o = w.orders[i];
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Row(children: [
+                                Expanded(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(o.merchant.isEmpty ? o.code : o.merchant, maxLines: 1, overflow: TextOverflow.ellipsis, style: DS.t(14, w: FontWeight.w700)),
+                                    Text([o.code, if (o.at != null) dateTimeAr(o.at!)].join(' · '), style: DS.t(12, c: DS.faint)),
+                                  ]),
+                                ),
+                                Text('${DS.num(o.total)} د.ع', style: DS.n(14, glow: false)),
+                              ]),
+                            );
+                          },
+                        ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
 
   void _expire(String id) {
     if (mounted) setState(() => _expired.add(id));
@@ -350,7 +477,7 @@ class _DriverHomeState extends State<DriverHome> {
             availRides.sort((a, b) => distTo(a.pickupLat, a.pickupLng).compareTo(distTo(b.pickupLat, b.pickupLng)));
             availTasks.sort((a, b) => distTo(a.pickupLat, a.pickupLng).compareTo(distTo(b.pickupLat, b.pickupLng)));
             final count = availTasks.length + availRides.length;
-            if (_lastAvailableCount >= 0 && count > _lastAvailableCount && _me!.isAvailable && myTask == null && myRide == null) {
+            if (_lastAvailableCount >= 0 && count > _lastAvailableCount && _me!.isAvailable && !_walletLocked && myTask == null && myRide == null) {
               notifier.show('طلب جديد', 'افتح واصل شريك واقبله قبل غيرك', channel: WChannel.orders);
               HapticFeedback.heavyImpact();
             }
@@ -360,7 +487,15 @@ class _DriverHomeState extends State<DriverHome> {
             if (myRide != null) return _ActiveRide(ride: myRide, me: _pos, vehicle: _me!.vehicleType);
 
             final Widget body;
-            if (!_me!.isAvailable) {
+            if (_walletLocked) {
+              body = DEmpty(
+                icon: Icons.lock_rounded,
+                color: DS.pink,
+                title: 'محفظتك وصلت الحد',
+                message: 'بذمتك ${DS.num(_wallet!.balance)} د.ع للشركة.\nراجع الشركة وسلّم المبلغ بالكامل، وبعد التصفير ترجع تستقبل الطلبات طبيعي.',
+                action: SizedBox(width: 220, child: DBtn('تحديث', color: DS.cyan, icon: Icons.refresh_rounded, outline: true, onPressed: _loadWallet)),
+              );
+            } else if (!_me!.isAvailable) {
               body = DEmpty(
                 icon: Icons.power_settings_new_rounded,
                 color: DS.faint,
@@ -411,7 +546,7 @@ class _DriverHomeState extends State<DriverHome> {
                 onAccept: (o) => _accept(o.id, o.accept),
               );
             }
-            return Column(children: [_todayStrip(), Expanded(child: body)]);
+            return Column(children: [_todayStrip(), _walletBar(), Expanded(child: body)]);
           },
         ),
       );
@@ -422,6 +557,7 @@ class _DriverHomeState extends State<DriverHome> {
       HapticFeedback.mediumImpact();
     } catch (e) {
       _loadRestrictions();
+      _loadWallet();
       final msg = friendlyError(e);
       if (msg.contains('سبقك')) setState(() => _hidden.add(id));
       if (mounted) showError(context, msg);
