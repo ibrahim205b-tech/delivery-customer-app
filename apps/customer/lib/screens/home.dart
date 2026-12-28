@@ -387,7 +387,7 @@ class _KBannerState extends State<_KBanner> {
                 stub,
               ]),
               const Spacer(),
-              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: _d(18, color: Colors.white, height: 1.25)),
+              Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, style: _d(17, color: Colors.white, height: 1.25)),
               if (sub != null) ...[
                 const SizedBox(height: 3),
                 Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(12, w: FontWeight.w500, color: Colors.white.withValues(alpha: 0.8))),
