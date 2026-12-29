@@ -146,6 +146,7 @@ class SplashView extends StatelessWidget {
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Image.asset(isWasl ? 'assets/brand/splash-lockup-wasel.png' : 'assets/brand/splash-lockup.png', package: 'wasel_core', width: 180),
+            if (WaselWordmark.place != null) ...[const SizedBox(height: 16), PlaceTag(WaselWordmark.place!, height: 34)],
             const SizedBox(height: 36),
             SizedBox(width: 120, child: LinearProgressIndicator(minHeight: 3, color: WColors.lime, backgroundColor: WColors.inkSurface)),
             if (caption != null) ...[const SizedBox(height: 12), Text(caption!, style: WText.caption.copyWith(color: WColors.inkFaint))],

@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- شعار «واصل المعامل»: شعار واصل (logo-ar-white.svg) + شارة «المعامل» البرتقالية.
+     ?m=full   أيقونة 1024 على الكحلي   ?m=fg  أيقونة متكيفة شفافة (داخل الدائرة الآمنة)
+     ?m=splash شاشة البداية 1120×539 شفافة   ?m=ink  نسخة داكنة على شفاف -->
+<html><head><meta charset="utf-8"><title>ready</title><style>
+@font-face{font-family:AXB;src:url(../fonts/Alexandria-ExtraBold.ttf)}
+*{margin:0}html,body{overflow:hidden;background:transparent}
+.c{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.pl{margin-top:var(--gap);padding:var(--py) var(--px);border-radius:999px;background:#FD5A17;font:var(--fs)/1 AXB;color:#fff;white-space:nowrap}
+</style></head><body><div class="c" id="c"><img id="lg"><div class="pl">المعامل</div></div>
+<script>
+const m=new URLSearchParams(location.search).get('m')||'full';
+const C={full:{w:1024,h:1024,lw:580,fs:60,bg:'radial-gradient(circle at 50% 42%,#0B4A8A 0%,#003060 55%,#00203F 100%)'},
+ fg:{w:1024,h:1024,lw:470,fs:50},splash:{w:1120,h:539,lw:760,fs:78},ink:{w:1600,h:900,lw:1100,fs:112,ink:1}}[m];
+const c=document.getElementById('c'); Object.assign(document.body.style,{width:C.w+'px',height:C.h+'px'});
+Object.assign(c.style,{width:C.w+'px',height:C.h+'px',background:C.bg||'transparent'});
+c.style.setProperty('--fs',C.fs+'px');c.style.setProperty('--gap',(C.fs*.62)+'px');c.style.setProperty('--py',(C.fs*.34)+'px');c.style.setProperty('--px',(C.fs*.82)+'px');
+const lg=document.getElementById('lg'); lg.src='../svg/'+(C.ink?'logo-ar-ink.svg':'logo-ar-white.svg'); lg.style.width=C.lw+'px';
+Promise.all([document.fonts.ready,lg.decode()]).then(()=>document.title='done');
+</script></body></html>

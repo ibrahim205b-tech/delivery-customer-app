@@ -11,6 +11,8 @@ late final CustomerState app;
 Future<void> main() async {
   // هوية تطبيق الزبون: «نبض». تطبيقا التاجر والإدارة يبقون على الهوية الأصلية.
   WColors.palette = WPalette.nabd;
+  // شعار «واصل المعامل»: شارة المنطقة جنب الشعار حتى يعرفه أهل المعامل
+  WaselWordmark.place = 'المعامل';
   final ready = await bootstrapWasel();
   if (ready) {
     auth = AuthController();

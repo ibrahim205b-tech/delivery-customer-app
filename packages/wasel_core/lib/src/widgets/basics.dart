@@ -583,19 +583,46 @@ class StepProgress extends StatelessWidget {
       ]);
 }
 
-/// شعار واصل (صورة PNG من الهوية)
+/// شعار واصل (صورة PNG من الهوية)، ومعاه شارة المنطقة إذا التطبيق حدّدها (مثلاً «المعامل» بتطبيق الزبون)
 class WaselWordmark extends StatelessWidget {
   const WaselWordmark({super.key, this.height = 40, this.onDark = false});
   final double height;
   final bool onDark;
+
+  /// اسم المنطقة اللي ينكتب جنب الشعار. يحدده كل تطبيق بـ main (الزبون: «المعامل»)، والباقي بدونه.
+  static String? place;
+
   @override
-  Widget build(BuildContext context) =>
-      Image.asset(
-        isWasl
-            ? (onDark || WColors.isDark ? 'assets/brand/logo-wasel-white.png' : 'assets/brand/logo-wasel-ink.png')
-            : (onDark || WColors.isDark ? 'assets/brand/logo-ar-white.png' : 'assets/brand/logo-ar-ink.png'),
-        package: 'wasel_core',
+  Widget build(BuildContext context) {
+    final logo = Image.asset(
+      isWasl
+          ? (onDark || WColors.isDark ? 'assets/brand/logo-wasel-white.png' : 'assets/brand/logo-wasel-ink.png')
+          : (onDark || WColors.isDark ? 'assets/brand/logo-ar-white.png' : 'assets/brand/logo-ar-ink.png'),
+      package: 'wasel_core',
+      height: height,
+    );
+    if (place == null) return logo;
+    return Row(mainAxisSize: MainAxisSize.min, children: [logo, SizedBox(width: height * .25), PlaceTag(place!, height: height * .62)]);
+  }
+}
+
+/// شارة المنطقة البرتقالية بشعار «واصل المعامل»
+class PlaceTag extends StatelessWidget {
+  const PlaceTag(this.text, {super.key, this.height = 26});
+  final String text;
+  final double height;
+  @override
+  Widget build(BuildContext context) => Container(
         height: height,
+        padding: EdgeInsets.symmetric(horizontal: height * .55),
+        decoration: BoxDecoration(color: const Color(0xFFFD5A17), borderRadius: BorderRadius.circular(height)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(text,
+            maxLines: 1,
+            textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                  fontFamily: 'packages/wasel_core/Alexandria', fontWeight: FontWeight.w700, fontSize: height * .5, height: 1, color: Colors.white, decoration: TextDecoration.none)),
+        ]),
       );
 }
 
