@@ -13,6 +13,8 @@ Future<void> main() async {
   WColors.palette = WPalette.nabd;
   // شعار «واصل المعامل»: شارة المنطقة جنب الشعار حتى يعرفه أهل المعامل
   WaselWordmark.place = 'المعامل';
+  // نغمة واصل «دِن-دِنگ» لكل إشعارات الزبون (نفس صوت فيديو «تذكّر هذا الصوت»)
+  WaselNotifier.sound = 'wasel_notify';
   final ready = await bootstrapWasel();
   if (ready) {
     auth = AuthController();

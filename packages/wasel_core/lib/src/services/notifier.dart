@@ -21,6 +21,15 @@ class WaselNotifier {
   WaselNotifier._();
   static final instance = WaselNotifier._();
 
+  /// نغمة خاصة للإشعارات (اسم ملف داخل android/app/src/main/res/raw بدون امتداد).
+  /// تتحدد قبل bootstrapWasel(). إذا null يبقى صوت النظام الافتراضي.
+  static String? sound;
+
+  /// صوت قناة أندرويد ما يتغير بعد إنشائها، فلما تكون اكو نغمة نستخدم قنوات بمعرّف جديد ونمسح القديمة.
+  static String _cid(WChannel c) => sound == null ? c.id : '${c.id}_${sound!}';
+
+  AndroidNotificationSound? get _snd => sound == null ? null : RawResourceAndroidNotificationSound(sound!);
+
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
   int _nextId = 1;
@@ -32,11 +41,14 @@ class WaselNotifier {
       await _plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('ic_stat_wasel')));
       final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       for (final c in WChannel.values) {
+        if (sound != null) await android?.deleteNotificationChannel(channelId: c.id); // القناة القديمة بدون النغمة
         await android?.createNotificationChannel(AndroidNotificationChannel(
-          c.id,
+          _cid(c),
           c.title,
           description: c.description,
           importance: c == WChannel.updates ? Importance.defaultImportance : Importance.max,
+          sound: _snd,
+          playSound: true,
         ));
       }
       _ready = true;
@@ -67,7 +79,7 @@ class WaselNotifier {
         body: body,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            channel.id,
+            _cid(channel),
             channel.title,
             channelDescription: channel.description,
             icon: 'ic_stat_wasel',
@@ -75,6 +87,8 @@ class WaselNotifier {
             priority: channel == WChannel.updates ? Priority.defaultPriority : Priority.high,
             color: const Color(0xFF17191B),
             category: AndroidNotificationCategory.message,
+            sound: _snd,
+            playSound: true,
           ),
         ),
       );
